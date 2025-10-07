@@ -28,7 +28,7 @@ export default function RegisterPage() {
     setError("")
 
     if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match")
+      setError("Las contraseñas no coinciden")
       return
     }
 
@@ -54,6 +54,7 @@ export default function RegisterPage() {
  return (
      <StyledWrapper>
        <form onSubmit={handleSubmit} className="form">
+        {error && <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
          <div className="title">Bienvenido,<br /><span>registrate para continuar</span></div>
          <input type="text" placeholder="Nombre Completo" value={formData.name} onChange={handleChange} name="name" className="input" required />
          <input type="email" placeholder="Email" value={formData.email} onChange={handleChange} name="email" className="input" required />

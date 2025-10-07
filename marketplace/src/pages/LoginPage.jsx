@@ -36,6 +36,7 @@ export default function LoginPage() {
   return (
     <StyledWrapper>
       <form onSubmit={handleSubmit} className="form">
+        {error && <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
         <div className="title">Bienvenido de vuelta,<br /><span>inicia sesión para continuar</span></div>
         <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} name="email" className="input" />
         <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} name="password" className="input" />
