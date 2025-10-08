@@ -10,7 +10,8 @@ import ArtworkDetail from './pages/ArtworkDetail';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Profile from './pages/Profile';
-import Inventory from './pages/inventory';
+import Inventory from './pages/Inventory.jsx';
+import Dashboard from './pages/Dashboard.jsx';
 
 function App() {
   return (
@@ -56,6 +57,7 @@ function App() {
                   </PrivateRoute>
                 }
               />
+              <Route path="/dashboard" element={<Dashboard />} />
               
             </Route>
           </Routes>
