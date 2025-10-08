@@ -1,0 +1,14 @@
+version: "3.9"
+
+services:
+  frontend:
+    image: mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm
+    container_name: marketplace-frontend
+    working_dir: /workspaces/frontend/marketplace
+    command: sh -c "npm i && npm run dev -- --host"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./marketplace:/workspaces/frontend/marketplace:cached
+    environment:
+      - NODE_ENV=development
