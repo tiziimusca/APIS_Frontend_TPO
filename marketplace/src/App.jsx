@@ -20,14 +20,8 @@ function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-            <Route
-                path="/inventory"
-                element={
+            <Route path="/inventory" element={<Inventory />} />
 
-                    <Inventory />
-
-                }
-              />
             <Route element={<MainLayout />}>
               <Route path="/" element={<Marketplace />} />
               <Route path="/artwork/:id" element={<ArtworkDetail />} />
