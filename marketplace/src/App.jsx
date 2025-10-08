@@ -10,6 +10,7 @@ import ArtworkDetail from './pages/ArtworkDetail';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Profile from './pages/Profile';
+import Inventory from './pages/inventory';
 
 function App() {
   return (
@@ -19,7 +20,14 @@ function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route
+                path="/inventory"
+                element={
 
+                    <Inventory />
+
+                }
+              />
             <Route element={<MainLayout />}>
               <Route path="/" element={<Marketplace />} />
               <Route path="/artwork/:id" element={<ArtworkDetail />} />
@@ -48,6 +56,15 @@ function App() {
                   </PrivateRoute>
                 }
               />
+              <Route
+                path="/inventory"
+                element={
+                  <PrivateRoute>
+                    <Inventory />
+                  </PrivateRoute>
+                }
+              />
+              
             </Route>
           </Routes>
         </CartProvider>

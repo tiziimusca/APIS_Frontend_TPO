@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { purchaseService } from '../services/purchaseService';
-import { User, Package, Calendar } from 'lucide-react';
+
 
 const Profile = () => {
   const { user } = useAuth();
