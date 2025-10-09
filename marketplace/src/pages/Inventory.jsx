@@ -152,6 +152,7 @@ export default function Inventory() {
     {
       field: "image",
       headerName: "Imagen",
+      width: 100,
       flex: 1,
       renderCell: (params) => (
         <img
@@ -161,11 +162,12 @@ export default function Inventory() {
         />
       ),
     },
-    { field: "title", headerName: "Título", flex: 1 },
-    { field: "status", headerName: "Estado", flex: 1 },
+    { field: "title", headerName: "Título", width: 150, flex: 1 },
+    { field: "status", headerName: "Estado", width: 150, flex: 1 },
     {
       field: "actions",
       headerName: "Acciones",
+      width: 100,
       flex: 1,
       sortable: false,
       renderCell: (params) => (
@@ -210,20 +212,40 @@ export default function Inventory() {
         columns={columns}
         rows={products}
         sx={{
+          border: "1px solid #1b08c4ff",
           color: "black",
+          borderTopLeftRadius: "12px",
+          borderTopRightRadius: "12px",
+          overflow: "hidden",
           "& .MuiDataGrid-cell": {
             justifyContent: "center",
             alignItems: "center",
+            borderRight: '1px solid #1b08c4ff',
+            borderLeft: '1px solid #1b08c4ff',
+            borderBottom: '1px solid #1b08c4ff',
             display: "flex",
             fontSize: "15px",
           },
           "& .MuiDataGrid-columnHeaders": {
-            backgroundColor: "#f5f5f5",
-            color: "black",
+            borderRight: '1px solid #1b08c4ff',
+            borderLeft: '1px solid #1b08c4ff',
+            borderBottom: '1px solid #1b08c4ff',
+            borderTop: '1px solid #1b08c4ff',
+            borderTopLeftRadius: "12px",
+            borderTopRightRadius: "12px",
+            overflow: "hidden",
             fontWeight: "bold",
             fontSize: "20px",
             textAlign: "center",
+
           },
+          "& .MuiDataGrid-columnHeader": {
+            backgroundColor: "#d5d9e2ff",
+            borderRight: '1px solid #1b08c4ff',
+            borderLeft: '1px solid #1b08c4ff',
+            borderTop: '1px solid #1b08c4ff',
+            borderBottom: '1px solid #1b08c4ff',
+},
           "& .MuiDataGrid-columnHeaderTitle": {
             flex: 1,
             textAlign: "center",
@@ -238,12 +260,12 @@ export default function Inventory() {
       />
 
       {/* Diálogo para crear/editar */}
-      <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
-        <DialogTitle sx={{ color: "primary.main" }}>
+      <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm" >
+        <DialogTitle sx={{color: "primary.main" }}>
           {editingProduct ? "Editar producto" : "Agregar nuevo producto"}
         </DialogTitle>
         <DialogContent
-          sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}
+          sx={{display: "flex", flexDirection: "column", gap: 2, mt: 1 }}
         >
           <TextField
             name="title"
@@ -302,7 +324,7 @@ export default function Inventory() {
             fullWidth
           />
         </DialogContent>
-        <DialogActions>
+        <DialogActions >
           <Button onClick={handleClose}>Cancelar</Button>
           <Button variant="contained" onClick={handleSave}>
             {editingProduct ? "Guardar cambios" : "Guardar"}

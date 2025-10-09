@@ -10,8 +10,9 @@ import ArtworkDetail from './pages/ArtworkDetail';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Profile from './pages/Profile';
-import Inventory from './pages/Inventory.jsx';
+import Inventory from './pages/inventory.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Record from './pages/Record.jsx';
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/inventory" element={<Inventory />} />
+            <Route path="/record" element={<Record/>}/>
 
             <Route element={<MainLayout />}>
               <Route path="/" element={<Marketplace />} />
