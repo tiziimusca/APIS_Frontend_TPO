@@ -8,6 +8,7 @@ import Marketplace from './pages/Marketplace';
 import Profile from './pages/Profile';
 import Inventory from './pages/inventory.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Record from './pages/Record.jsx';
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/inventory" element={<Inventory />} />
+            <Route path="/record" element={<Record />} />
 
             <Route element={<MainLayout />}>
               <Route path="/" element={<Marketplace />} />
