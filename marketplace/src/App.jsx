@@ -13,6 +13,8 @@ import Cart4 from './pages/Cart4.jsx';
 import Gallery from './pages/Gallery.jsx';
 import PublicationDetail from './pages/PublicationDetail';
 import ProductDetail from './pages/ProductDetail.jsx';
+import FavoritesGallery from './pages/FavoritesGallery.jsx';
+import AuthorProfile from './pages/AuthorProfile.jsx';
 
 function App() {
   return (
@@ -29,6 +31,8 @@ function App() {
             <Route path="/cart4" element={<Cart4 />} />
             <Route path="/gallery" element={<Gallery />} /> 
             <Route path="/publication/:id" element={<PublicationDetail />} />
+            <Route path="/favorites" element={<FavoritesGallery />} />
+            <Route path="/author-profile" element={<AuthorProfile />} />
             <Route element={<MainLayout />}>
               <Route path="/" element={<Marketplace />} />
 
