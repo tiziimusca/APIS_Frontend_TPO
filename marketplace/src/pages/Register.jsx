@@ -1,9 +1,6 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { useAuth } from "../contexts/AuthContext"
-import Button from "../components/Button"
-import Input from "../components/Input"
-import Card, { CardHeader, CardTitle, CardContent } from "../components/Card"
 import { StyledWrapper } from '../css/css-login-register.jsx';
 
 
