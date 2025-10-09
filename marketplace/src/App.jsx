@@ -6,13 +6,9 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Marketplace from './pages/Marketplace';
 import Profile from './pages/Profile';
-import Inventory from './pages/Inventory.jsx';
+import Inventory from './pages/inventory.jsx';
 import Dashboard from './pages/Dashboard.jsx';
-import CartNavigation from './pages/CartNavigation.jsx';
-import Cart4 from './pages/Cart4.jsx';
-import Gallery from './pages/Gallery.jsx';
-import PublicationDetail from './pages/PublicationDetail';
-import ProductDetail from './pages/ProductDetail.jsx';
+import Record from './pages/Record.jsx';
 import FavoritesGallery from './pages/FavoritesGallery.jsx';
 import AuthorProfile from './pages/AuthorProfile.jsx';
 
@@ -25,12 +21,8 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/inventory" element={<Inventory />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/product-detail" element={<ProductDetail />} />
-            <Route path="/cart" element={<CartNavigation />} />
-            <Route path="/cart4" element={<Cart4 />} />
-            <Route path="/gallery" element={<Gallery />} /> 
-            <Route path="/publication/:id" element={<PublicationDetail />} />
+            <Route path="/record" element={<Record />} />
+
             <Route path="/favorites" element={<FavoritesGallery />} />
             <Route path="/author-profile" element={<AuthorProfile />} />
             <Route element={<MainLayout />}>
