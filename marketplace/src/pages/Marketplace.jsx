@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { publicationService } from '../services/publicationService';
 import { Search, Filter } from 'lucide-react';
 
 const Marketplace = () => {
@@ -20,10 +19,7 @@ const Marketplace = () => {
 
     const loadPublications = async () => {
     try {
-        const data = await publicationService.getAllPublications();
-        const publicationsList = data.content || []; // 👈 Extrae solo el array
-        setPublications(publicationsList);
-        setFilteredPublications(publicationsList);
+
     } catch (error) {
         console.error('Error loading publications:', error);
     } finally {
