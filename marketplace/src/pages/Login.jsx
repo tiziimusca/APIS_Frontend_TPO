@@ -1,9 +1,6 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { useAuth } from "../contexts/AuthContext"
-import Button from "../components/Button"
-import Input from "../components/Input"
-import Card, { CardHeader, CardTitle, CardContent } from "../components/Card"
 import React from 'react';
 import { StyledWrapper } from '../css/css-login-register.jsx';
 
@@ -37,7 +34,12 @@ export default function LoginPage() {
     <StyledWrapper>
       <form onSubmit={handleSubmit} className="form">
         {error && <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
-        <div className="title">Bienvenido de vuelta,<br /><span>inicia sesión para continuar</span></div>
+        <div className="title">
+          Bienvenido de vuelta,<br /><span>inicia sesión para continuar</span>
+          <Stack spacing={2} direction="row">
+            <Button variant="contained" onClick={handleSubmit2} color="primary.main" sx={{ bgcolor: 'primary.main', color: 'white', m: 1 }}>Contained</Button>
+          </Stack>
+        </div>
         <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} name="email" className="input" />
         <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} name="password" className="input" />
         <div className="login-with">
@@ -55,6 +57,7 @@ export default function LoginPage() {
                 Crear cuenta
               </Link>
         </p>
+      
       </form>
     </StyledWrapper>
   );
