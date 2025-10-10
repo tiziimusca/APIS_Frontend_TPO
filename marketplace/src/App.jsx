@@ -2,13 +2,9 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
 import MainLayout from './layout/MainLayout';
-import PrivateRoute from './routes/PrivateRoute';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Marketplace from './pages/Marketplace';
-import ArtworkDetail from './pages/ArtworkDetail';
-import Cart from './pages/Cart';
-import Checkout from './pages/Checkout';
 import Profile from './pages/Profile';
 import HomePage from './pages/HomePage';
 
@@ -20,7 +16,11 @@ function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/inventory" element={<Inventory />} />
+            <Route path="/record" element={<Record />} />
 
+            <Route path="/favorites" element={<FavoritesGallery />} />
+            <Route path="/author-profile" element={<AuthorProfile />} />
             <Route element={<MainLayout />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/artwork/:id" element={<ArtworkDetail />} />
@@ -44,11 +44,11 @@ function App() {
               <Route
                 path="/profile"
                 element={
-                  <PrivateRoute>
                     <Profile />
-                  </PrivateRoute>
                 }
               />
+              <Route path="/dashboard" element={<Dashboard />} />
+              
             </Route>
           </Routes>
         </CartProvider>

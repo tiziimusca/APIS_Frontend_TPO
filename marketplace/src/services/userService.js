@@ -1,23 +1,51 @@
 import api from './api';
 
-export const userService = {
-  getAllUsers: async () => {
-    const response = await api.get('/users');
-    return response.data;
-  },
+// ✅ POST /users → no requiere JWT
+export const createUser = (userData) => {
+  return api.post('/users', userData)
+    .then(res => res.data)
+    .catch(err => {
+      console.error('Error al crear usuario:', err);
+      throw err;
+    });
+};
 
-  getUserById: async (id) => {
-    const response = await api.get(`/users/${id}`);
-    return response.data;
-  },
+// ✅ GET /users/{id} → requiere JWT
+export const getUserById = (id) => {
+  return api.get(`/users/${id}`)
+    .then(res => res.data)
+    .catch(err => {
+      console.error('Error al obtener usuario:', err);
+      throw err;
+    });
+};
 
-  updateUser: async (id, userData) => {
-    const response = await api.put(`/users/${id}`, userData);
-    return response.data;
-  },
+// ✅ GET /users → requiere JWT y rol ADMIN
+export const getAllUsers = (page = 0, size = 10) => {
+  return api.get(`/users?page=${page}&size=${size}`)
+    .then(res => res.data)
+    .catch(err => {
+      console.error('Error al obtener todos los usuarios:', err);
+      throw err;
+    });
+};
 
-  deleteUser: async (id) => {
-    const response = await api.delete(`/users/${id}`);
-    return response.data;
-  }
+// ✅ PUT /users/{id} → requiere JWT
+export const updateUser = (id, userData) => {
+  return api.put(`/users/${id}`, userData)
+    .then(res => res.data)
+    .catch(err => {
+      console.error('Error al actualizar usuario:', err);
+      throw err;
+    });
+};
+
+// ✅ DELETE /users/{id} → requiere JWT
+export const deleteUser = (id) => {
+  return api.delete(`/users/${id}`)
+    .then(res => res.data)
+    .catch(err => {
+      console.error('Error al eliminar usuario:', err);
+      throw err;
+    });
 };

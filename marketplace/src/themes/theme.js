@@ -21,7 +21,7 @@ const theme = createTheme({
       paper: '#fff',
     },
     text: {
-      primary: '#df10bcff',
+      primary: '#222',
       secondary: '#888',
     },
   },
@@ -32,6 +32,6 @@ const theme = createTheme({
     fontWeightBold: 700,
     fontWeightMedium: 600,
   },
-});
+})
 
 export default theme;

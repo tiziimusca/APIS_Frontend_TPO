@@ -1,31 +1,26 @@
 import api from './api';
 
-export const authService = {
-  login: async (email, password) => {
-    const response = await api.post('/api/v1/auth/authenticate', { email, password });
-    if (response.data.accessToken) {
-      localStorage.setItem('accessToken', response.data.accessToken);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
-    }
-    return response.data;
-  },
+// ✅ POST /register
+export const register = (userData) => {
+  return api.post('api/v1/auth/register', userData)
+    .then(res => res.data)
+    .catch(err => {
+      console.error('Error al registrar usuario:', err);
+      throw err;
+    });
+};
 
-  register: async (userData) => {
-    const response = await api.post('/auth/register', userData);
-    return response.data;
-  },
-
-  logout: () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('user');
-  },
-
-  getCurrentUser: () => {
-    const userStr = localStorage.getItem('user');
-    return userStr ? JSON.parse(userStr) : null;
-  },
-
-  isAuthenticated: () => {
-    return !!localStorage.getItem('accessToken');
-  }
+// ✅ POST /authenticate
+export const authenticate = (credentials) => {
+  return api.post('api/v1/auth/authenticate', credentials)
+    .then(res => {
+      if (res.data) {
+        localStorage.setItem('token', res.data.access_token); // Guardar el JWT
+      }
+      return res.data;
+    })
+    .catch(err => {
+      console.error('Error al autenticar usuario:', err);
+      throw err;
+    });
 };
