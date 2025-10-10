@@ -1,84 +1,37 @@
-import { createTheme } from "@mui/material/styles"
+import { createTheme } from '@mui/material/styles';
 
-export const theme = createTheme({
+const theme = createTheme({
   palette: {
-    mode: "light",
     primary: {
-      main: "#1a1a1a", // Sophisticated dark for primary actions
-      light: "#4a4a4a",
-      dark: "#000000",
-      contrastText: "#ffffff",
+      main: '#ff0000',
+      light: '#e3f2fd',
     },
     secondary: {
-      main: "#d4a574", // Warm beige/gold accent
-      light: "#e6c9a8",
-      dark: "#b8935f",
-      contrastText: "#1a1a1a",
+      main: '#0288d1',
+    },
+    error: {
+      main: '#e53935',
+    },
+    success: {
+      main: '#43a047',
+      light: '#e8f5e9',
     },
     background: {
-      default: "#fafafa",
-      paper: "#ffffff",
+      default: '#f7f9fb',
+      paper: '#fff',
     },
     text: {
-      primary: "#1a1a1a",
-      secondary: "#666666",
-    },
-  },
-  typography: {
-    fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
-    h1: {
-      fontFamily: '"Playfair Display", serif',
-      fontWeight: 700,
-    },
-    h2: {
-      fontFamily: '"Playfair Display", serif',
-      fontWeight: 700,
-    },
-    h3: {
-      fontFamily: '"Playfair Display", serif',
-      fontWeight: 600,
-    },
-    h4: {
-      fontFamily: '"Playfair Display", serif',
-      fontWeight: 600,
-    },
-    h5: {
-      fontFamily: '"Playfair Display", serif',
-      fontWeight: 600,
+      primary: '#df10bcff',
+      secondary: '#888',
     },
   },
   shape: {
-    borderRadius: 8,
+    borderRadius: 12,
   },
-  components: {
-    MuiButton: {
-      styleOverrides: {
-        root: {
-          textTransform: "none",
-          fontWeight: 500,
-          borderRadius: 8,
-        },
-        contained: {
-          boxShadow: "none",
-          "&:hover": {
-            boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-          },
-        },
-      },
-    },
-    MuiAppBar: {
-      styleOverrides: {
-        root: {
-          boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-        },
-      },
-    },
-    MuiPaper: {
-      styleOverrides: {
-        root: {
-          borderRadius: 12,
-        },
-      },
-    },
+  typography: {
+    fontWeightBold: 700,
+    fontWeightMedium: 600,
   },
-})
+});
+
+export default theme;

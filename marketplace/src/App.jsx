@@ -10,6 +10,7 @@ import ArtworkDetail from './pages/ArtworkDetail';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Profile from './pages/Profile';
+import HomePage from './pages/HomePage';
 
 function App() {
   return (
@@ -21,7 +22,7 @@ function App() {
             <Route path="/register" element={<Register />} />
 
             <Route element={<MainLayout />}>
-              <Route path="/" element={<Marketplace />} />
+              <Route path="/" element={<HomePage />} />
               <Route path="/artwork/:id" element={<ArtworkDetail />} />
 
               <Route

@@ -3,6 +3,7 @@ import { useAuth } from "../contexts/AuthContext"
 import { useCart } from "../contexts/CartContext"
 import { AppBar, Toolbar, Typography, Button, Badge, Box, Container } from "@mui/material"
 import { ShoppingCart as ShoppingCartIcon, Person as PersonIcon } from "@mui/icons-material"
+import logo from "../assets/logo.png"
 
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth()
@@ -12,20 +13,32 @@ export default function Navbar() {
     <AppBar position="sticky" color="default" elevation={1} sx={{ bgcolor: "background.paper" }}>
       <Container maxWidth="xl">
         <Toolbar disableGutters sx={{ justifyContent: "space-between" }}>
-          <Typography
-            variant="h5"
+          <Box
             component={RouterLink}
             to="/"
             sx={{
-              fontFamily: '"Playfair Display", serif',
-              fontWeight: 700,
-              color: "primary.main",
+              display: "flex",
+              alignItems: "center",
               textDecoration: "none",
-              "&:hover": { opacity: 0.8 },
             }}
           >
-            ArtMarket
-          </Typography>
+            <Box
+              component="img"
+              src={logo}
+              alt="ArtMarket logo"
+              sx={{ height: 40, mr: 1 }}
+            />
+            <Typography
+              variant="h6"
+              sx={{
+                fontFamily: '"Playfair Display", serif',
+                fontWeight: 700,
+                color: "primary.main",
+              }}
+            >
+              ArtMarket
+            </Typography>
+          </Box>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             <Button component={RouterLink} to="/marketplace" color="inherit" sx={{ fontWeight: 500 }}>
