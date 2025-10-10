@@ -24,7 +24,7 @@ const CartNavigation = () => {
     const handleBack = () => setActiveStep((prev) => prev - 1);
    
     const handleBuy = async () => {
-        navigate("/cart4")
+        navigate("/checkout");
     };
  
     const steps=[

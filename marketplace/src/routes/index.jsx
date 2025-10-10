@@ -1,47 +1,46 @@
-import { Routes, Route, Navigate } from "react-router-dom"
-import { MarketplacePage } from "../pages/MarketplacePage"
-import { LoginPage } from "../pages/LoginPage"
-import { RegisterPage } from "../pages/RegisterPage"
-import { CartPage } from "../pages/CartPage"
-import { ProfilePage } from "../pages/ProfilePage"
-import { ArtworkDetailPage } from "../pages/ArtworkDetailPage"
-import { ArtistProfilePage } from "../pages/ArtistProfilePage"
-import { CheckoutPage } from "../pages/CheckoutPage"
-import { ProtectedRoute } from "../components/ProtectedRoute"
+import { Routes, Route } from "react-router-dom";
+import MainLayout from "../layout/MainLayout";
+//import RequireAuth from "./RequireAuth";
 
-export function AppRoutes() {
+import Login from "../pages/Login";
+import HomePage from "../pages/HomePage";
+import Gallery from "../pages/Gallery";
+import ProductDetail from "../pages/ProductDetail";
+import PublicationDetail from "../pages/PublicationDetail";
+import FavoritesGallery from "../pages/FavoritesGallery";
+import AuthorProfile from "../pages/AuthorProfile";
+
+import Inventory from "../pages/Inventory";
+import Record from "../pages/Record";
+import CartNavigation from "../pages/CartNavigation";
+import Cart4 from "../pages/Cart4";
+import Profile from "../pages/Profile";
+import Dashboard from "../pages/Dashboard";
+
+const AppRoutes = () => {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/marketplace" replace />} />
-      <Route path="/marketplace" element={<MarketplacePage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="/artwork/:id" element={<ArtworkDetailPage />} />
-      <Route path="/artist/:id" element={<ArtistProfilePage />} />
-      <Route
-        path="/cart"
-        element={
-          <ProtectedRoute>
-            <CartPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/profile"
-        element={
-          <ProtectedRoute>
-            <ProfilePage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/checkout"
-        element={
-          <ProtectedRoute>
-            <CheckoutPage />
-          </ProtectedRoute>
-        }
-      />
+      <Route element={<MainLayout />}>
+        {/* Rutas públicas */}
+        <Route path="/login" element={<Login />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/gallery" element={<Gallery />} />
+        <Route path="/product/:id" element={<ProductDetail />} />
+        <Route path="/publication/:id" element={<PublicationDetail />} />
+        <Route path="/favorites" element={<FavoritesGallery />} />
+        <Route path="/author-profile" element={<AuthorProfile />} />
+
+        {/* Rutas privadas */}
+        {/* <Route element={<RequireAuth />}> */}
+          <Route path="/inventory" element={<Inventory />} />
+          <Route path="/record" element={<Record />} />
+          <Route path="/cart" element={<CartNavigation />} />
+          <Route path="/checkout" element={<Cart4 />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
     </Routes>
-  )
-}
+  );
+};
+
+export default AppRoutes;

@@ -31,7 +31,7 @@ const Cart4 = () => {
     const  navigate = useNavigate();
  
     const handleClick = async () => {
-        navigate("/marketplace")
+        navigate("/")
     };    
    
     return (

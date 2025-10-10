@@ -41,7 +41,7 @@ export default function Navbar() {
           </Box>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <Button component={RouterLink} to="/marketplace" color="inherit" sx={{ fontWeight: 500 }}>
+            <Button component={RouterLink} to="/" color="inherit" sx={{ fontWeight: 500 }}>
               Marketplace
             </Button>
 
