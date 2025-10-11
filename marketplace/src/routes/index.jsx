@@ -27,11 +27,11 @@ const AppRoutes = () => {
         <Route path="/gallery" element={<Gallery />} />
         <Route path="/product/:id" element={<ProductDetail />} />
         <Route path="/publication/:id" element={<PublicationDetail />} />
-        <Route path="/favorites" element={<FavoritesGallery />} />
         <Route path="/author-profile" element={<AuthorProfile />} />
 
         {/* Rutas privadas */}
         {/* <Route element={<RequireAuth />}> */}
+          <Route path="/favorites" element={<FavoritesGallery />} />
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/record" element={<Record />} />
           <Route path="/cart" element={<CartNavigation />} />
