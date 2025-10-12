@@ -1,150 +1,82 @@
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
-  Box,
-  Typography,
-  Button,
-  Divider,
-  CircularProgress,
-  Avatar,
-  IconButton,
-  Fade,
-  Paper,
-  TextField,
+  Box, Typography, Button, Avatar, IconButton, Fade,
+  Paper, TextField, CircularProgress
 } from "@mui/material";
-import {
-  ArrowBackIos,
-  ArrowForwardIos,
-  ShoppingCart,
-  Favorite,
-  FavoriteBorder,
-  Send,
-} from "@mui/icons-material";
+import { ArrowBackIos, ArrowForwardIos, ShoppingCart, Favorite } from "@mui/icons-material";
 import { useParams } from "react-router-dom";
 
-const PublicationDetail = () => {
+export default function PublicationDetail() {
   const { id } = useParams();
-  const [publicacion, setPublicacion] = useState(null);
+  const [pub, setPub] = useState(null);
   const [comentarios, setComentarios] = useState([]);
   const [index, setIndex] = useState(0);
-  const [nuevoComentario, setNuevoComentario] = useState("");
-  const [esFavorito, setEsFavorito] = useState(false);
+  const [nuevo, setNuevo] = useState("");
+  const [fav, setFav] = useState(false);
 
-  const mockPublications = [
+  const data = [
     {
       id: 1,
       titulo: "Chromatic Harmony",
-      descripcion: "Una obra que explora la relación entre color y emoción.",
-      imagenes: [
-        "https://picsum.photos/900/600?1",
-        "https://picsum.photos/900/600?2",
-        "https://picsum.photos/900/600?3",
-      ],
       artista: "María López",
+      descripcion: "Una obra que explora la relación entre color y emoción.",
       precio: 350,
+      imagenes: ["https://picsum.photos/900/600?1", "https://picsum.photos/900/600?2"],
       comentarios: [
         { id: 1, usuario: "Ana", texto: "Me encanta el uso del color.", tipo: "critico" },
         { id: 2, usuario: "Carlos", texto: "¡Increíble composición!", tipo: "cliente" },
       ],
     },
-    {
-      id: 2,
-      titulo: "Reflejos Urbanos",
-      descripcion: "Fotografía conceptual de luces en la ciudad.",
-      imagenes: [
-        "https://picsum.photos/900/600?4",
-        "https://picsum.photos/900/600?5",
-        "https://picsum.photos/900/600?6",
-      ],
-      artista: "Juan Pérez",
-      precio: 420,
-      comentarios: [
-        { id: 1, usuario: "Lucía", texto: "Tiene mucha energía.", tipo: "cliente" },
-        { id: 2, usuario: "Diego", texto: "Excelente contraste.", tipo: "critico" },
-      ],
-    },
   ];
 
   useEffect(() => {
-    const pub = mockPublications.find((p) => p.id === parseInt(id));
+    const p = data.find((x) => x.id === parseInt(id));
     setTimeout(() => {
-      setPublicacion(pub);
-      setComentarios(pub?.comentarios || []);
-    }, 300);
+      setPub(p);
+      setComentarios(p?.comentarios || []);
+    }, 200);
   }, [id]);
 
-  const handlePrev = () => {
-    setIndex((prev) => (prev === 0 ? publicacion.imagenes.length - 1 : prev - 1));
-  };
-
-  const handleNext = () => {
-    setIndex((prev) => (prev === publicacion.imagenes.length - 1 ? 0 : prev + 1));
-  };
-
-  const handleAgregarComentario = () => {
-    if (nuevoComentario.trim() === "") return;
-
-    const nuevo = {
-      id: comentarios.length + 1,
-      usuario: "Usuario Actual", 
-      texto: nuevoComentario,
-      tipo: "cliente",
-    };
-
-    setComentarios([...comentarios, nuevo]);
-    setNuevoComentario("");
-  };
-
-  if (!publicacion) {
+  if (!pub)
     return (
       <Box display="flex" justifyContent="center" mt={10}>
         <CircularProgress />
       </Box>
     );
-  }
+
+  const addComment = () => {
+    if (!nuevo.trim()) return;
+    setComentarios([...comentarios, { id: Date.now(), usuario: "Tú", texto: nuevo, tipo: "cliente" }]);
+    setNuevo("");
+  };
 
   return (
-    <Box sx={{ p: 4, maxWidth: "1300px", mx: "auto" }}>
-      <Box sx={{ display: "flex", gap: 3, alignItems: "stretch" }}>
-        <Box sx={{ flex: "0 0 65%", position: "relative" }}>
+    <Box sx={{ p: 2, maxWidth: 1200, mx: "auto" }}>
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 2 }}>
+        <Box sx={{ flex: { xs: "1", md: "65%" }, position: "relative" }}>
           <Fade in timeout={600}>
             <Box
               component="img"
-              src={publicacion.imagenes[index]}
-              alt={publicacion.titulo}
+              src={pub.imagenes[index]}
+              alt={pub.titulo}
               sx={{
                 width: "100%",
-                height: "70vh",
-                borderRadius: "16px 0 0 16px",
-                boxShadow: 3,
+                height: { xs: 300, md: "70vh" },
+                borderRadius: 2,
                 objectFit: "cover",
+                boxShadow: 3,
               }}
             />
           </Fade>
-
           <IconButton
-            onClick={handlePrev}
-            sx={{
-              position: "absolute",
-              top: "50%",
-              left: 15,
-              transform: "translateY(-50%)",
-              backgroundColor: "rgba(255,255,255,0.7)",
-              "&:hover": { backgroundColor: "white" },
-            }}
+            onClick={() => setIndex((i) => (i === 0 ? pub.imagenes.length - 1 : i - 1))}
+            sx={{ position: "absolute", top: "50%", left: 10, bgcolor: "white" }}
           >
             <ArrowBackIos />
           </IconButton>
-
           <IconButton
-            onClick={handleNext}
-            sx={{
-              position: "absolute",
-              top: "50%",
-              right: 15,
-              transform: "translateY(-50%)",
-              backgroundColor: "rgba(255,255,255,0.7)",
-              "&:hover": { backgroundColor: "white" },
-            }}
+            onClick={() => setIndex((i) => (i === pub.imagenes.length - 1 ? 0 : i + 1))}
+            sx={{ position: "absolute", top: "50%", right: 10, bgcolor: "white" }}
           >
             <ArrowForwardIos />
           </IconButton>
@@ -152,138 +84,81 @@ const PublicationDetail = () => {
 
         <Box
           sx={{
-            flex: "0 0 35%",
-            backgroundColor: "#E3F2FD",
-            p: 4,
-            borderRadius: "0 16px 16px 0",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
+            flex: { xs: "1", md: "35%" },
+            bgcolor: "#E3F2FD",
+            p: 3,
+            borderRadius: 2,
             boxShadow: 3,
           }}
         >
-          <Box>
-            <Box display="flex" justifyContent="space-between" alignItems="center">
-              <Typography variant="h4" fontWeight="bold">
-                {publicacion.titulo}
-              </Typography>
-              <IconButton
-                onClick={() => setEsFavorito(!esFavorito)}
-                sx={{ color: esFavorito ? "error.main" : "grey.500" }}
-              >
-                {esFavorito ? <Favorite /> : <FavoriteBorder />}
-              </IconButton>
-            </Box>
-
-            <Typography variant="h6" color="text.secondary" mb={2}>
-              {publicacion.artista}
+          <Box display="flex" justifyContent="space-between" alignItems="center">
+            <Typography variant="h5" fontWeight="bold">
+              {pub.titulo}
             </Typography>
-            <Typography variant="h5" color="primary" mb={3}>
-              ${publicacion.precio.toLocaleString()}
-            </Typography>
-
-            <Button
-              variant="contained"
-              color="primary"
-              size="large"
-              fullWidth
-              startIcon={<ShoppingCart />}
-            >
-              Comprar
-            </Button>
-
-            <Divider sx={{ my: 3 }} />
-
-            <Typography variant="subtitle1" fontWeight="bold">
-              Descripción
-            </Typography>
-            <Typography variant="body1" color="text.secondary" mt={1}>
-              {publicacion.descripcion}
-            </Typography>
+            <IconButton onClick={() => setFav(!fav)} color={fav ? "error" : "default"}>
+              <Favorite />
+            </IconButton>
           </Box>
+          <Typography color="text.secondary">{pub.artista}</Typography>
+          <Typography variant="h6" color="primary" mt={1}>
+            ${pub.precio}
+          </Typography>
+          <Button fullWidth variant="contained" startIcon={<ShoppingCart />} sx={{ my: 2 }}>
+            Comprar
+          </Button>
+          <Typography variant="subtitle1" fontWeight="bold">
+            Descripción
+          </Typography>
+          <Typography color="text.secondary">{pub.descripcion}</Typography>
         </Box>
       </Box>
 
-      <Box mt={6}>
+      <Box mt={5}>
         <Typography variant="h6" fontWeight="bold" mb={2}>
           Comentarios
         </Typography>
 
-        {comentarios.map((c) => {
-          const esCritico = c.tipo === "critico";
-          return (
-            <Paper
-              key={c.id}
-              sx={{
-                display: "flex",
-                gap: 2,
-                p: 2.5,
-                mb: 2,
-                borderRadius: 3,
-                alignItems: "flex-start",
-                backgroundColor: esCritico ? "#E3F2FD" : "#f8fafc",
-                borderLeft: esCritico ? "4px solid #2196F3" : "4px solid #ccc",
-                width: "100%",
-              }}
-            >
-              <Avatar sx={{ width: 48, height: 48 }}>{c.usuario[0]}</Avatar>
-              <Box>
-                <Typography
-                  variant="subtitle1"
-                  sx={{
-                    fontWeight: esCritico ? "bold" : "normal",
-                    color: esCritico ? "#1976D2" : "#333",
-                  }}
-                >
-                  {c.usuario}
-                  {esCritico && (
-                    <Typography
-                      component="span"
-                      sx={{
-                        ml: 1,
-                        fontStyle: "italic",
-                        color: "#64B5F6",
-                        fontWeight: 500,
-                      }}
-                    >
-                      – Crítico
-                    </Typography>
-                  )}
-                </Typography>
-                <Typography variant="body2" sx={{ color: "#555" }}>
-                  {c.texto}
-                </Typography>
-              </Box>
-            </Paper>
-          );
-        })}
+        {comentarios.map((c) => (
+          <Paper
+            key={c.id}
+            sx={{
+              display: "flex",
+              gap: 2,
+              p: 2,
+              mb: 2,
+              borderRadius: 2,
+              bgcolor: c.tipo === "critico" ? "#E3F2FD" : "#f8fafc",
+              borderLeft: c.tipo === "critico" ? "4px solid #2196F3" : "4px solid #ccc",
+            }}
+          >
+            <Avatar>{c.usuario[0]}</Avatar>
+            <Box>
+              <Typography fontWeight={c.tipo === "critico" ? "bold" : "normal"}>
+                {c.usuario}
+                {c.tipo === "critico" && (
+                  <Typography component="span" sx={{ ml: 1, color: "#64B5F6", fontStyle: "italic" }}>
+                    – Crítico
+                  </Typography>
+                )}
+              </Typography>
+              <Typography>{c.texto}</Typography>
+            </Box>
+          </Paper>
+        ))}
 
-        <Paper
-          sx={{
-            mt: 3,
-            p: 2.5,
-            borderRadius: 3,
-            backgroundColor: "#f1f5f9",
-            display: "flex",
-            alignItems: "center",
-            gap: 2,
-          }}
-        >
-          <Avatar sx={{ width: 48, height: 48 }}>U</Avatar>
+        <Box display="flex" gap={2} mt={3}>
           <TextField
             fullWidth
-            variant="outlined"
-            label="Escribí un comentario..."
-            value={nuevoComentario}
-            onChange={(e) => setNuevoComentario(e.target.value)}
+            size="small"
+            placeholder="Escribe un comentario..."
+            value={nuevo}
+            onChange={(e) => setNuevo(e.target.value)}
           />
-          <IconButton color="primary" onClick={handleAgregarComentario}>
-            <Send />
-          </IconButton>
-        </Paper>
+          <Button variant="contained" onClick={addComment}>
+            Enviar
+          </Button>
+        </Box>
       </Box>
     </Box>
   );
-};
-
-export default PublicationDetail;
+}

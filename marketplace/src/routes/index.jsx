@@ -2,7 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import MainLayout from "../layout/MainLayout";
 //import RequireAuth from "./RequireAuth";
 
-import Login from "../pages/Login";
+import { Login } from "../pages/Login";
 import HomePage from "../pages/HomePage";
 import Gallery from "../pages/Gallery";
 import ProductDetail from "../pages/ProductDetail";
@@ -16,6 +16,7 @@ import CartNavigation from "../pages/CartNavigation";
 import Cart4 from "../pages/Cart4";
 import Profile from "../pages/Profile";
 import Dashboard from "../pages/Dashboard";
+import { Register } from "../pages/Register";
 
 const AppRoutes = () => {
   return (
@@ -28,6 +29,7 @@ const AppRoutes = () => {
         <Route path="/product/:id" element={<ProductDetail />} />
         <Route path="/publication/:id" element={<PublicationDetail />} />
         <Route path="/author-profile" element={<AuthorProfile />} />
+        <Route path="/register" element={<Register />} />
 
         {/* Rutas privadas */}
         {/* <Route element={<RequireAuth />}> */}
