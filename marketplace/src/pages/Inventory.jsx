@@ -16,136 +16,154 @@ import { DataGrid } from "@mui/x-data-grid";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import { getInventoriesByUserId } from "../services/inventoryService";
+import * as jwtDecode from "jwt-decode";
+import { useEffect } from "react";
 
 export default function Inventory() {
-  const [products, setProducts] = useState([
-    {
-      id: 1,
-      image: "https://plus.unsplash.com/premium_photo-1731442837021-3929f70e1710?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-      title: "Whispers of the Wind",
-      status: "For Sale",
-      actions: "-",
+useEffect(() => {
+  const loadProducts = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      const decoded = jwtDecode.default(token); // si estás usando Vite + jwt-decode moderna
+      const userId = decoded.userId;
       
-      
-    },
-    {
-      id: 2,
-      image: "https://via.placeholder.com/50",
-      title: "Golden Hour Serenity",
-      status: "Sold",
-      actions: "-",
-    },
-    {
-      id: 3,
-      image: "https://via.placeholder.com/50",
-      title: "Reflections of Grace",
-      status: "Draft",
-      actions: "-",
-    },
-    {
-      id: 4,
-      image: "https://via.placeholder.com/50",
-      title: "Eternal Embrace",
-      status: "For Sale",
-      actions: "-",
-    },
-    {
-      id: 5,
-      image: "https://via.placeholder.com/50",
-      title: "Whispers of the Wind",
-      status: "For Sale",
-      actions: "-",
-      
-      
-    },
-    {
-      id: 6,
-      image: "https://via.placeholder.com/50",
-      title: "Golden Hour Serenity",
-      status: "Sold",
-      actions: "-",
-    },
-    {
-      id: 7,
-      image: "https://via.placeholder.com/50",
-      title: "Reflections of Grace",
-      status: "Draft",
-      actions: "-",
-    },
-    {
-      id: 8,
-      image: "https://via.placeholder.com/50",
-      title: "Eternal Embrace",
-      status: "For Sale",
-      actions: "-",
-    },
-  ]);
+      // GET inventarios por usuario
+      const inventories = await getInventoriesByUserId(userId);
+
+      // Mapear a formato tabla
+      const mappedProducts = [];
+      inventories.forEach((inventory) => {
+        inventory.products.forEach((product) => {
+          mappedProducts.push({
+            id: product.productId,
+            image:
+              product.imageUrls && product.imageUrls.length > 0
+                ? product.imageUrls[0]
+                : "https://via.placeholder.com/70",
+            title: product.productName,
+            status: product.pictureState || "Unknown",
+          });
+        });
+      });
+
+      setProducts(mappedProducts);
+    } catch (error) {
+      console.error("Error al cargar productos:", error);
+    }
+  };
+
+  loadProducts();
+}, []);
+
+const [products, setProducts] = useState([]);
 
   // Estado del modal
-  const [open, setOpen] = useState(false);
+const [open, setOpen] = useState(false);
 
-  // Estado para saber si estamos editando o creando
-  const [editingProduct, setEditingProduct] = useState(null);
+// Estado para saber si estamos editando o creando
+const [editingProduct, setEditingProduct] = useState(null);
 
-  // Estado del formulario
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    category: "",
-    author: "",
-    creationDate: "",
-    technic: "",
-    image: "",
-    status: "",
-  });
+// Estado del formulario
+const [formData, setFormData] = useState({
+  productName: "",
+  description: "",
+  cathegory: "",
+  authorName: "",
+  creationDate: "",
+  technic: "",
+  imageUrls: [""], // lista de URLs, al menos una
+  pictureState: "",
+});
 
   // --- Handlers ---
 
   const handleOpenCreate = () => {
-    setEditingProduct(null);
-    setFormData({
-      title: "",
-      description: "",
-      category: "",
-      author: "",
-      creationDate: "",
-      technic: "",
-      image: "",
-      status: "",
-    });
-    setOpen(true);
-  };
+  setEditingProduct(null);
+  setFormData({
+    productName: "",
+    description: "",
+    cathegory: "",
+    authorName: "",
+    creationDate: "",
+    technic: "",
+    pictureState: "",
+    imageUrls: [""],
+  });
+  setOpen(true);
+};
 
-  const handleEdit = (product) => {
-    setEditingProduct(product);
-    setFormData(product);
-    setOpen(true);
-  };
+const handleEdit = (product) => {
+  setEditingProduct(product);
+  setFormData({
+    productName: product.title || product.productName,
+    description: product.description || "",
+    cathegory: product.cathegory || "",
+    authorName: product.authorName || "",
+    creationDate: product.creationDate || "",
+    technic: product.technic || "",
+    pictureState: product.status || product.pictureState || "",
+    imageUrls: product.imageUrls || [""],
+  });
+};
 
-  const handleDelete = (id) => {
-    setProducts(products.filter((p) => p.id !== id));
-  };
-
-  const handleClose = () => setOpen(false);
-
-  const handleChange = (e) => {
+const handleChange = (e, index = 0) => {
+  if (e.target.name === "imageUrls") {
+    const urls = [...formData.imageUrls];
+    urls[index] = e.target.value;
+    setFormData({ ...formData, imageUrls: urls });
+  } else {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
+  }
+};
 
-  const handleSave = () => {
-    if (editingProduct) {
-      // Editar producto existente
-      setProducts(
-        products.map((p) =>
-          p.id === editingProduct.id ? { ...p, ...formData } : p
-        )
-      );
-    } else {
-      // Crear nuevo producto
-      setProducts([...products, { ...formData, id: Date.now() }]);
-    }
-    setOpen(false);
-  };
+const handleSave = () => {
+  if (editingProduct) {
+    setProducts(
+      products.map((p) =>
+        p.id === editingProduct.id
+          ? {
+              ...p,
+              title: formData.productName,
+              description: formData.description,
+              cathegory: formData.cathegory,
+              authorName: formData.authorName,
+              creationDate: formData.creationDate,
+              technic: formData.technic,
+              status: formData.pictureState,
+              image: formData.imageUrls[0] || "https://via.placeholder.com/70",
+              imageUrls: formData.imageUrls,
+            }
+          : p
+      )
+    );
+  } else {
+    setProducts([
+      ...products,
+      {
+        id: Date.now(),
+        title: formData.productName,
+        description: formData.description,
+        cathegory: formData.cathegory,
+        authorName: formData.authorName,
+        creationDate: formData.creationDate,
+        technic: formData.technic,
+        status: formData.pictureState,
+        image: formData.imageUrls[0] || "https://via.placeholder.com/70",
+        imageUrls: formData.imageUrls,
+      },
+    ]);
+  }
+  setOpen(false);
+};
+const handleDelete = (id) => {
+  setProducts(products.filter((p) => p.id !== id));
+};
+const handleClose = () => {
+  setOpen(false);
+};
 
   // --- Columnas de la tabla ---
   const columns = [
@@ -260,77 +278,79 @@ export default function Inventory() {
       />
 
       {/* Diálogo para crear/editar */}
-      <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm" >
-        <DialogTitle sx={{color: "primary.main" }}>
-          {editingProduct ? "Editar producto" : "Agregar nuevo producto"}
-        </DialogTitle>
-        <DialogContent
-          sx={{display: "flex", flexDirection: "column", gap: 2, mt: 1 }}
-        >
-          <TextField
-            name="title"
-            label="Título"
-            value={formData.title}
-            onChange={handleChange}
-            fullWidth
-          />
-          <TextField
-            name="description"
-            label="Descripción"
-            value={formData.description}
-            onChange={handleChange}
-            fullWidth
-          />
-          <TextField
-            name="category"
-            label="Categoría"
-            value={formData.category}
-            onChange={handleChange}
-            fullWidth
-          />
-          <TextField
-            name="author"
-            label="Autor"
-            value={formData.author}
-            onChange={handleChange}
-            fullWidth
-          />
-          <TextField
-            name="creationDate"
-            label="Fecha de creación"
-            value={formData.creationDate}
-            onChange={handleChange}
-            fullWidth
-          />
-          <TextField
-            name="technic"
-            label="Técnica"
-            value={formData.technic}
-            onChange={handleChange}
-            fullWidth
-          />
-          <TextField
-            name="status"
-            label="Estado"
-            value={formData.status}
-            onChange={handleChange}
-            fullWidth
-          />
-          <TextField
-            name="image"
-            label="URL de la imagen"
-            value={formData.image}
-            onChange={handleChange}
-            fullWidth
-          />
-        </DialogContent>
-        <DialogActions >
-          <Button onClick={handleClose}>Cancelar</Button>
-          <Button variant="contained" onClick={handleSave}>
-            {editingProduct ? "Guardar cambios" : "Guardar"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+ <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
+  <DialogTitle sx={{ color: "primary.main" }}>
+    {editingProduct ? "Editar producto" : "Agregar nuevo producto"}
+  </DialogTitle>
+  <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
+    <TextField
+      name="productName"
+      label="Nombre del producto"
+      value={formData.productName}
+      onChange={handleChange}
+      fullWidth
+    />
+    <TextField
+      name="description"
+      label="Descripción"
+      value={formData.description}
+      onChange={handleChange}
+      fullWidth
+    />
+    <TextField
+      name="cathegory"
+      label="Categoría"
+      value={formData.cathegory}
+      onChange={handleChange}
+      fullWidth
+    />
+    <TextField
+      name="authorName"
+      label="Autor"
+      value={formData.authorName}
+      onChange={handleChange}
+      fullWidth
+    />
+    <TextField
+      name="creationDate"
+      label="Fecha de creación"
+      type="date"
+      value={formData.creationDate}
+      onChange={handleChange}
+      fullWidth
+      InputLabelProps={{ shrink: true }}
+    />
+    <TextField
+      name="technic"
+      label="Técnica"
+      value={formData.technic}
+      onChange={handleChange}
+      fullWidth
+    />
+    <TextField
+      name="pictureState"
+      label="Estado"
+      value={formData.pictureState}
+      onChange={handleChange}
+      fullWidth
+    />
+    <TextField
+      name="imageUrls"
+      label="URL de la imagen principal"
+      value={formData.imageUrls[0]}
+      onChange={(e) => handleChange(e, 0)}
+      fullWidth
+    />
+    {/* Podés agregar más inputs para otras URLs si querés */}
+  </DialogContent>
+  <DialogActions>
+    <Button onClick={handleClose}>Cancelar</Button>
+    <Button variant="contained" onClick={handleSave}>
+      {editingProduct ? "Guardar cambios" : "Guardar"}
+    </Button>
+  </DialogActions>
+</Dialog>
+
     </Paper>
   );
 }
