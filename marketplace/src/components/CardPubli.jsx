@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useNavigate } from 'react-router-dom';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardMedia from '@mui/material/CardMedia';
@@ -49,7 +50,13 @@ export function CardFooter({ children, className = "", ...props }) {
   )
 }*/
 
-export default function CardPubli({ title, artist, image, price }) {
+export default function CardPubli({ id, title, artist, image, price }) {
+  const navigate = useNavigate();
+  const handleClick = () => {
+    if (id !== undefined && id !== null) {
+      navigate(`/publication/${id}`);
+    }
+  };
   return (
     <Card
       sx={{
@@ -67,6 +74,7 @@ export default function CardPubli({ title, artist, image, price }) {
           boxShadow: 6,
         },
       }}
+      onClick={handleClick}
     >
       <CardActionArea sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
         <CardMedia

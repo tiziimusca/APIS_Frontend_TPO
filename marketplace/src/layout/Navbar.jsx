@@ -7,12 +7,8 @@ import { ShoppingCart as ShoppingCartIcon, Person as PersonIcon } from "@mui/ico
 import logo from "../assets/logo.png"
 
 export default function Navbar() {
-  // Simulación de login
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
   const { isAuthenticated, user, logout } = useAuth()
   const { cart } = useCart()
-  // Imagen de perfil por defecto
-  // const profileImg = require("../assets/imagen.jpg")
 
   const [anchorEl, setAnchorEl] = useState(null)
   const open = Boolean(anchorEl)
@@ -24,8 +20,7 @@ export default function Navbar() {
     setAnchorEl(null)
   }
   const handleLogout = () => {
-    setIsLoggedIn(false)
-    if (logout) logout()
+    logout()
     handleMenuClose()
   }
 
@@ -34,36 +29,36 @@ export default function Navbar() {
       <Container maxWidth="xl">
         <Toolbar disableGutters sx={{ minHeight: 64, display: 'flex', justifyContent: 'space-between' }}>
           {/* Izquierda: Logo y nombre */}
-          <Box
-            component={RouterLink}
-            to="/"
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              textDecoration: "none",
-              flex: '0 0 auto',
-            }}
-          >
             <Box
-              component="img"
-              src={logo}
-              alt="ArtMarket logo"
-              sx={{ height: 40, mr: 1 }}
-            />
-            <Typography
-              variant="h6"
+              component={RouterLink}
+              to="/"
               sx={{
-                fontFamily: '"Playfair Display", serif',
-                fontWeight: 700,
-                color: "primary.main",
-                whiteSpace: 'nowrap',
+                display: "flex",
+                alignItems: "center",
+                textDecoration: "none",
+                flex: '0 0 auto',
               }}
             >
-              ArtMarket
-            </Typography>
-          </Box>
+              <Box
+                component="img"
+                src={logo}
+                alt="ArtMarket logo"
+                sx={{ height: 40, mr: 1 }}
+              />
+              <Typography
+                variant="h6"
+                sx={{
+                  fontFamily: '"Playfair Display", serif',
+                  fontWeight: 700,
+                  color: "primary.main",
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                ArtMarket
+              </Typography>
+            </Box>
 
-          {/* Centro: Marketplace y Gallery */}
+          {/* Centro: Rutas principales */}
           <Box
             sx={{
               flex: 1,
@@ -71,6 +66,7 @@ export default function Navbar() {
               justifyContent: "center",
               alignItems: "center",
               gap: { xs: 1, sm: 2, md: 4 },
+              flexWrap: 'wrap'
             }}
           >
             <Button component={RouterLink} to="/" color="inherit" sx={{ fontWeight: 500 }}>
@@ -79,7 +75,7 @@ export default function Navbar() {
             <Button component={RouterLink} to="/gallery" color="inherit" sx={{ fontWeight: 500 }}>
               Gallery
             </Button>
-            {isLoggedIn && (
+            {isAuthenticated && (
               <>
                 <Button component={RouterLink} to="/favorites" color="inherit" sx={{ fontWeight: 500 }}>
                   Favoritos
@@ -87,13 +83,22 @@ export default function Navbar() {
                 <Button component={RouterLink} to="/inventory" color="inherit" sx={{ fontWeight: 500 }}>
                   Inventario
                 </Button>
+                <Button component={RouterLink} to="/record" color="inherit" sx={{ fontWeight: 500 }}>
+                  Historial
+                </Button>
+                <Button component={RouterLink} to="/authors" color="inherit" sx={{ fontWeight: 500 }}>
+                  Autores
+                </Button>
+                <Button component={RouterLink} to="/dashboard" color="inherit" sx={{ fontWeight: 500 }}>
+                  Dashboard
+                </Button>
               </>
             )}
           </Box>
 
           {/* Derecha: Login o iconos de usuario autenticado */}
           <Box sx={{ display: 'flex', alignItems: 'center', flex: '0 0 auto', gap: 2 }}>
-            {isLoggedIn ? (
+            {isAuthenticated ? (
               <>
                 <Button
                   component={RouterLink}
@@ -132,9 +137,10 @@ export default function Navbar() {
               </>
             ) : (
               <Button
+                component={RouterLink}
+                to="/login"
                 color="inherit"
                 sx={{ fontWeight: 500 }}
-                onClick={() => setIsLoggedIn(true)}
               >
                 Login
               </Button>

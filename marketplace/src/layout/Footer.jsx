@@ -36,10 +36,10 @@ export default function Footer() {
               Explorar
             </Typography>
             <Box display="flex" flexDirection="column" gap={1}>
-              <Link component={RouterLink} to="/marketplace" color="text.secondary" underline="hover">
+              <Link component={RouterLink} to="/" color="text.secondary" underline="hover">
                 Marketplace
               </Link>
-              <Link component={RouterLink} to="/" color="text.secondary" underline="hover">
+              <Link component={RouterLink} to="/authors" color="text.secondary" underline="hover">
                 Artistas Destacados
               </Link>
             </Box>
@@ -64,10 +64,10 @@ export default function Footer() {
               Soporte
             </Typography>
             <Box display="flex" flexDirection="column" gap={1}>
-              <Link href="#" color="text.secondary" underline="hover">
+              <Link component={RouterLink} to="/support" color="text.secondary" underline="hover">
                 Centro de Ayuda
               </Link>
-              <Link href="#" color="text.secondary" underline="hover">
+              <Link component={RouterLink} to="/support" color="text.secondary" underline="hover">
                 Contáctanos
               </Link>
             </Box>

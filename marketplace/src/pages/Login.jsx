@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Box,
   Paper,
@@ -6,18 +7,45 @@ import {
   Button,
   Typography,
   Link,
+  Alert,
+  CircularProgress,
 } from "@mui/material";
+import { useAuth } from "../contexts/AuthContext";
 
 export const Login = () => {
+  const navigate = useNavigate();
+  const { login } = useAuth();
   const [form, setForm] = useState({ email: "", password: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+    if (error) setError(""); // Limpiar error al escribir
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Login con:", form);
+    setLoading(true);
+    setError("");
+
+    try {
+      await login(form.email, form.password);
+      
+      // Si llegamos aquí, el login fue exitoso
+      console.log("Login exitoso");
+      
+      // Redirigir al usuario
+      navigate("/");
+      
+    } catch (err) {
+      console.error("Error en login:", err);
+      setError(
+        "Error al iniciar sesión. Verifica tus credenciales."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -48,6 +76,12 @@ export const Login = () => {
           Ingresa con tu cuenta en Art Market.
         </Typography>
 
+        {error && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error}
+          </Alert>
+        )}
+
         <Box component="form" onSubmit={handleSubmit}>
           <TextField
             fullWidth
@@ -75,6 +109,7 @@ export const Login = () => {
             fullWidth
             variant="contained"
             size="large"
+            disabled={loading || !form.email || !form.password}
             sx={{
               backgroundColor: "#0099ff",
               py: 1.3,
@@ -86,13 +121,17 @@ export const Login = () => {
               "&:hover": { backgroundColor: "#0083e1" },
             }}
           >
-            Ingresar
+            {loading ? (
+              <CircularProgress size={24} color="inherit" />
+            ) : (
+              "Ingresar"
+            )}
           </Button>
         </Box>
 
         <Typography mt={4} color="text.secondary">
           ¿Aún no tienes una cuenta?{" "}
-          <Link href="/registro" color="#0099ff" underline="hover" fontWeight="500">
+          <Link href="/register" color="#0099ff" underline="hover" fontWeight="500">
             Registrarse
           </Link>
         </Typography>

@@ -12,6 +12,8 @@ import {
   Divider
 } from '@mui/material';
 import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Pagination } from '@mui/material';
 
 // 📦 AuthorResponseDTO simulados
 const mockAuthors = [
@@ -38,6 +40,30 @@ const mockAuthors = [
     nationality: 'Japonesa',
     birthPlace: 'Kyoto',
     productNames: ['Sakura Storm', 'Ink Reverie', 'Zen Pulse']
+  },
+  {
+    id: 4,
+    name: 'Liam',
+    surname: 'O\'Connor',
+    nationality: 'Irlandés',
+    birthPlace: 'Dublín',
+    productNames: ['Celtic Dreams', 'Emerald Waves']
+  },
+  {
+    id: 5,
+    name: 'Sofia',
+    surname: 'Rossi',
+    nationality: 'Italiana',
+    birthPlace: 'Roma',
+    productNames: ['La Bellezza', 'Ombre Romane']
+  },
+  {
+    id: 6,
+    name: 'Ethan',
+    surname: 'Smith',
+    nationality: 'Estadounidense',
+    birthPlace: 'Nueva York',
+    productNames: ['Urban Jungle', 'Techno Dreams']
   }
 ];
 
@@ -87,17 +113,53 @@ const AuthorCard = ({ author }) => (
   </Paper>
 );
 
+// Hook para paginación
+const usePagination = (items, itemsPerPage = 5) => {
+  const [currentPage, setCurrentPage] = useState(1);
+  
+  const totalPages = Math.ceil(items.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedItems = items.slice(startIndex, startIndex + itemsPerPage);
+  
+  const handlePageChange = (event, value) => {
+    setCurrentPage(value);
+  };
+  
+  return {
+    currentPage,
+    totalPages,
+    paginatedItems,
+    handlePageChange
+  };
+};
+
 
 
 const AuthorProfile = () => {
+  const {
+    currentPage,
+    totalPages,
+    paginatedItems,
+    handlePageChange
+  } = usePagination(mockAuthors, 5);
+
   return (
     <Container maxWidth="md" sx={{ mt: 4 }}>
       <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>
         Autores Reconocidos
       </Typography>
-      {mockAuthors.map((author) => (
+      {paginatedItems.map((author) => (
         <AuthorCard key={author.id} author={author} />
       ))}
+      <Box display="flex" justifyContent="center" mt={4}>
+        <Pagination
+          count={totalPages}
+          page={currentPage}
+          onChange={handlePageChange}
+          variant='outlined'
+          color="primary"
+        />
+      </Box>
     </Container>
   );
 };

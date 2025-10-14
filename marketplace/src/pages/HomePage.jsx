@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import CardPubli from "../components/CardPubli";
 import imagen from "../assets/imagen.jpg";
 import imagen2 from "../assets/imagen2.jpg";
-import { useTheme } from '@mui/material/styles';
+import { ThemeProvider } from '@mui/material/styles';
 import { Autocomplete, TextField } from "@mui/material";
 import Pagination from '@mui/material/Pagination';
-import Stack from '@mui/material/Stack';
+import theme from '../themes/theme';
 
 
 export default function HomePage() {
@@ -69,188 +69,191 @@ export default function HomePage() {
   };
 
   return (
-    <Box sx={{
-        display: "flex",
-        gap: 4,
-        px: 6,
-        py: 4,
-        bgcolor: "#fafafa",
-        minHeight: "100vh",
-      }}>
-      {/* FILTROS */}
-      <Box
-        sx={{
-          width: 250,
-          flexShrink: 0,
-          background: "linear-gradient(to bottom, #ffffff, #f2f3f7)",
-          borderRadius: 3,
-          border: "1px solid #e0e0e0",
-          p: 3,
-          boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-          flexDirection: "column",
+    <ThemeProvider theme={theme}>
+      <Box sx={{
           display: "flex",
-          justifyContent: "space-between",
-          height: "fit-content",
-          position: "sticky",
-          top: 50,
-        }}
-        >
-        <Box>
-        <Typography variant="subtitle1" sx={{
-              fontWeight: 700,
-              mb: 2,
-              color: "#333",
-              letterSpacing: "0.5px",
-            }}>
-          Filtros
-        </Typography>
-
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        {/* --- AUTOR --- */}
-          <Autocomplete
-              size="small"
-              multiple
-              limitTags={2}
-              id="autores-autocomplete"
-              options={names}
-              value={personName}
-              onChange={(event, newValue) => setPersonName(newValue)}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  label="Autores"
-                  placeholder="Seleccionar..."
-                  size="small"
-                />
-              )}
-              sx={{
-                backgroundColor: "white",
-                borderRadius: 1,
-                "& .MuiOutlinedInput-root": { borderRadius: 2 },
-              }}
-            />
-
-            {/* --- TÉCNICA --- */}
-            <Autocomplete
-              size="small"
-              multiple
-              limitTags={2}
-              id="tecnica-autocomplete"
-              options={tecnicas}
-              value={tecnica}
-              onChange={(event, newValue) => setTecnica(newValue)}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  label="Técnica"
-                  placeholder="Seleccionar..."
-                  size="small"
-                />
-              )}
-              sx={{
-                backgroundColor: "white",
-                borderRadius: 1,
-                "& .MuiOutlinedInput-root": { borderRadius: 2 },
-              }}
-            />
-
-            {/* --- CATEGORÍA --- */}
-            <Autocomplete
-              size="small"
-              multiple
-              limitTags={2}
-              id="categoria-autocomplete"
-              options={categorias}
-              value={categoria}
-              onChange={(event, newValue) => setCategoria(newValue)}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  label="Categoría"
-                  placeholder="Seleccionar..."
-                  size="small"
-                />
-              )}
-              sx={{
-                backgroundColor: "white",
-                borderRadius: 1,
-                "& .MuiOutlinedInput-root": { borderRadius: 2 },
-              }}
-            />
-
-            {/* --- PRECIO --- */}
-            <Typography variant="body2" sx={{ fontWeight: 600, mt: 2 }}>
-              Precio
-            </Typography>
-            <Slider
-              value={precio}
-              onChange={(e, newValue) => setPrecio(newValue)}
-              valueLabelDisplay="auto"
-              step={50}
-              min={0}
-              max={10000}
-            />
-          </Box>
-        </Box>
-
-        <Button
-          variant="outlined"
-          color="primary"
-          onClick={handleClearFilters}
-          sx={{ mt: 3, borderRadius: 2, textTransform: "none" }}
-        >
-          Limpiar filtros
-        </Button>
-      </Box>
-
-      {/* GALERÍA */}
-      <Box 
-            sx={{ 
-              maxWidth: '1200px', // Un límite razonable, puedes ajustarlo
-              mx: 'auto',        // Margen automático en los ejes X para centrarlo
-              px: 2              // Un poco de padding para que no toque los bordes en pantallas chicas
-            }}
+          gap: 4,
+          px: 6,
+          py: 4,
+          bgcolor: "#fafafa",
+          minHeight: "100vh",
+        }}>
+        {/* FILTROS */}
+        <Box
+          sx={{
+            width: 250,
+            flexShrink: 0,
+            background: "linear-gradient(to bottom, #ffffff, #f2f3f7)",
+            borderRadius: 3,
+            border: "1px solid #e0e0e0",
+            p: 3,
+            boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+            flexDirection: "column",
+            display: "flex",
+            justifyContent: "space-between",
+            height: "fit-content",
+            position: "sticky",
+            top: 50,
+          }}
           >
-        <Box sx={{ flexGrow: 1 }}>
-          <Typography variant="h4" sx={{ color: "#222", mb: 3, fontWeight: 600 }}>
-            Obras de Arte
+          <Box>
+          <Typography variant="subtitle1" sx={{
+                fontWeight: 700,
+                mb: 2,
+                color: "#333",
+                letterSpacing: "0.5px",
+              }}>
+            Filtros
           </Typography>
 
-          {/* ✅ Este Box es el contenedor de la grilla. Las propiedades ya están correctas. */}
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
-            {publicacionesActuales.map((value) => (
-              <Box
-                key={value.id}
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          {/* --- AUTOR --- */}
+            <Autocomplete
+                size="small"
+                multiple
+                limitTags={2}
+                id="autores-autocomplete"
+                options={names}
+                value={personName}
+                onChange={(event, newValue) => setPersonName(newValue)}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Autores"
+                    placeholder="Seleccionar..."
+                    size="small"
+                  />
+                )}
                 sx={{
-                  width: { 
-                    xs: '100%', 
-                    sm: 'calc(50% - 12px)', 
-                    md: 'calc(33.333% - 16px)' 
-                  },
+                  backgroundColor: "white",
+                  borderRadius: 1,
+                  "& .MuiOutlinedInput-root": { borderRadius: 2 },
                 }}
-              >
-                <CardPubli
-                  title={value.title}
-                  artist={value.artist}
-                  image={value.image}
-                  price={value.price}
-                />
-              </Box>
-            ))}
+              />
+
+              {/* --- TÉCNICA --- */}
+              <Autocomplete
+                size="small"
+                multiple
+                limitTags={2}
+                id="tecnica-autocomplete"
+                options={tecnicas}
+                value={tecnica}
+                onChange={(event, newValue) => setTecnica(newValue)}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Técnica"
+                    placeholder="Seleccionar..."
+                    size="small"
+                  />
+                )}
+                sx={{
+                  backgroundColor: "white",
+                  borderRadius: 1,
+                  "& .MuiOutlinedInput-root": { borderRadius: 2 },
+                }}
+              />
+
+              {/* --- CATEGORÍA --- */}
+              <Autocomplete
+                size="small"
+                multiple
+                limitTags={2}
+                id="categoria-autocomplete"
+                options={categorias}
+                value={categoria}
+                onChange={(event, newValue) => setCategoria(newValue)}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Categoría"
+                    placeholder="Seleccionar..."
+                    size="small"
+                  />
+                )}
+                sx={{
+                  backgroundColor: "white",
+                  borderRadius: 1,
+                  "& .MuiOutlinedInput-root": { borderRadius: 2 },
+                }}
+              />
+
+              {/* --- PRECIO --- */}
+              <Typography variant="body2" sx={{ fontWeight: 600, mt: 2 }}>
+                Precio
+              </Typography>
+              <Slider
+                value={precio}
+                onChange={(e, newValue) => setPrecio(newValue)}
+                valueLabelDisplay="auto"
+                step={50}
+                min={0}
+                max={10000}
+              />
+            </Box>
           </Box>
 
-          {/* ✅ Ponemos la paginación AFUERA de la grilla y la centramos */}
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
-            <Pagination 
-              count={Math.ceil(filteredPublications.length / publicacionesPorPagina)} 
-              page={paginaActual} 
-              variant="outlined" 
-              color="primary" 
-              onChange={(event, page) => paginate(page)} 
-            />
+          <Button
+            variant="outlined"
+            color="primary"
+            onClick={handleClearFilters}
+            sx={{ mt: 3, borderRadius: 2, textTransform: "none" }}
+          >
+            Limpiar filtros
+          </Button>
+        </Box>
+
+        {/* GALERÍA */}
+        <Box 
+              sx={{ 
+                maxWidth: '1200px', // Un límite razonable, puedes ajustarlo
+                mx: 'auto',        // Margen automático en los ejes X para centrarlo
+                px: 2              // Un poco de padding para que no toque los bordes en pantallas chicas
+              }}
+            >
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography variant="h4" sx={{ color: "#222", mb: 3, fontWeight: 600 }}>
+              Obras de Arte
+            </Typography>
+
+            {/* ✅ Este Box es el contenedor de la grilla. Las propiedades ya están correctas. */}
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
+              {publicacionesActuales.map((value) => (
+                <Box
+                  key={value.id}
+                  sx={{
+                    width: { 
+                      xs: '100%', 
+                      sm: 'calc(50% - 12px)', 
+                      md: 'calc(33.333% - 16px)' 
+                    },
+                  }}
+                >
+                  <CardPubli
+                    id={value.id}
+                    title={value.title}
+                    artist={value.artist}
+                    image={value.image}
+                    price={value.price}
+                  />
+                </Box>
+              ))}
+            </Box>
+
+            {/* ✅ Ponemos la paginación AFUERA de la grilla y la centramos */}
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+              <Pagination 
+                count={Math.ceil(filteredPublications.length / publicacionesPorPagina)} 
+                page={paginaActual} 
+                variant="outlined" 
+                color="primary" 
+                onChange={(event, page) => paginate(page)} 
+              />
+            </Box>
           </Box>
         </Box>
       </Box>
-    </Box>
+    </ThemeProvider>
   );
 }

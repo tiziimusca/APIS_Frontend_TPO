@@ -1,9 +1,10 @@
 import { Routes, Route } from "react-router-dom";
-import MainLayout from "../layout/MainLayout";
+import MainLayout from "../layout/Mainlayout";
 //import RequireAuth from "./RequireAuth";
 
 import { Login } from "../pages/Login";
-import HomePage from "../pages/HomePage";
+import HomePage from "../pages/Homepage";
+import Suport from "../pages/Suport";
 import Gallery from "../pages/Gallery";
 import ProductDetail from "../pages/ProductDetail";
 import PublicationDetail from "../pages/PublicationDetail";
@@ -28,8 +29,10 @@ const AppRoutes = () => {
         <Route path="/gallery" element={<Gallery />} />
         <Route path="/product/:id" element={<ProductDetail />} />
         <Route path="/publication/:id" element={<PublicationDetail />} />
-        <Route path="/author-profile" element={<AuthorProfile />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/authors" element={<AuthorProfile />} />
+  <Route path="/register" element={<Register />} />
+  <Route path="/support" element={<Suport />} />
+  <Route path="/suport" element={<Suport />} />
 
         {/* Rutas privadas */}
         {/* <Route element={<RequireAuth />}> */}

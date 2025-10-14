@@ -19,11 +19,11 @@ const mockPurchaseData = {
   buyer: 'Sophia Carter',
   date: '2025-10-08',
   items: [
-    { name: 'Wireless Headphones', quantity: 1, price: 120.00 },
-    { name: 'Bluetooth Speaker', quantity: 2, price: 45.00 },
-    { name: 'USB-C Charger', quantity: 1, price: 25.00 }
+    { name: 'Abstract Landscape', quantity: 1, price: 250.00 },
+    { name: 'Cityscape at Dusk', quantity: 1, price: 200.00 },
+    { name: 'Floral Still Life', quantity: 1, price: 180.00 }
   ],
-  total: 235.00
+  total: 630.00
 };
  
 const Cart4 = () => {
