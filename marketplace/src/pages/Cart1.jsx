@@ -13,6 +13,7 @@ import {
 } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { ThemeProvider} from '@mui/material/styles';
+import theme from '../themes/theme';
  
 const cartItems = [
   {

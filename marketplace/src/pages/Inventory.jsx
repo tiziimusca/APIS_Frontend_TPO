@@ -268,146 +268,147 @@ const handleClose = () => {
 
   // --- Render principal ---
   return (
-    <Paper sx={{ height: "80vh", width: "90%", m: "auto", mt: 4, p: 2 }}>
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-        <Typography variant="h5" color="primary">
-          <u>Mi Inventario</u>
-        </Typography>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={handleOpenCreate}
-          sx={{ borderRadius: 2, textTransform: "none", px: 3 }}
-        >
-          Nuevo producto
-        </Button>
-      </Box>
+    <ThemeProvider theme={theme}>
+      <Paper sx={{ height: "80vh", width: "90%", m: "auto", mt: 4, p: 2 }}>
+        <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+          <Typography variant="h5" color="primary">
+            <u>Mi Inventario</u>
+          </Typography>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={handleOpenCreate}
+            sx={{ borderRadius: 2, textTransform: "none", px: 3 }}
+          >
+            Nuevo producto
+          </Button>
+        </Box>
 
-      <DataGrid
-        columns={columns}
-        rows={products}
-        sx={{
-          border: "1px solid #1b08c4ff",
-          color: "black",
-          borderTopLeftRadius: "12px",
-          borderTopRightRadius: "12px",
-          overflow: "hidden",
-          "& .MuiDataGrid-cell": {
-            justifyContent: "center",
-            alignItems: "center",
-            borderRight: '1px solid #1b08c4ff',
-            borderLeft: '1px solid #1b08c4ff',
-            borderBottom: '1px solid #1b08c4ff',
-            display: "flex",
-            fontSize: "15px",
-          },
-          "& .MuiDataGrid-columnHeaders": {
-            borderRight: '1px solid #1b08c4ff',
-            borderLeft: '1px solid #1b08c4ff',
-            borderBottom: '1px solid #1b08c4ff',
-            borderTop: '1px solid #1b08c4ff',
+        <DataGrid
+          columns={columns}
+          rows={products}
+          sx={{
+            border: `1px solid ${theme.palette.primary.main}`,
+            color: theme.palette.text.primary,
             borderTopLeftRadius: "12px",
             borderTopRightRadius: "12px",
             overflow: "hidden",
-            fontWeight: "bold",
-            fontSize: "20px",
-            textAlign: "center",
+            "& .MuiDataGrid-cell": {
+              justifyContent: "center",
+              alignItems: "center",
+              borderRight: `1px solid ${theme.palette.primary.main}`,
+              borderLeft: `1px solid ${theme.palette.primary.main}`,
+              borderBottom: `1px solid ${theme.palette.primary.main}`,
+              display: "flex",
+              fontSize: "15px",
+            },
+            "& .MuiDataGrid-columnHeaders": {
+              borderRight: `1px solid ${theme.palette.primary.main}`,
+              borderLeft: `1px solid ${theme.palette.primary.main}`,
+              borderBottom: `1px solid ${theme.palette.primary.main}`,
+              borderTop: `1px solid ${theme.palette.primary.main}`,
+              borderTopLeftRadius: "12px",
+              borderTopRightRadius: "12px",
+              overflow: "hidden",
+              fontWeight: "bold",
+              fontSize: "20px",
+              textAlign: "center",
 
-          },
-          "& .MuiDataGrid-columnHeader": {
-            backgroundColor: "#d5d9e2ff",
-            borderRight: '1px solid #1b08c4ff',
-            borderLeft: '1px solid #1b08c4ff',
-            borderTop: '1px solid #1b08c4ff',
-            borderBottom: '1px solid #1b08c4ff',
-},
-          "& .MuiDataGrid-columnHeaderTitle": {
-            flex: 1,
-            textAlign: "center",
-          },
-        }}
-        disableColumnMenu
-        disableRowSelectionOnClick
-        initialState={{
-          pagination: { paginationModel: { pageSize: 5, page: 0 } },
-        }}
-        pageSizeOptions={[5, 10]}
+            },
+            "& .MuiDataGrid-columnHeader": {
+              backgroundColor: theme.palette.grey[200],
+              borderRight: `1px solid ${theme.palette.primary.main}`,
+              borderLeft: `1px solid ${theme.palette.primary.main}`,
+              borderTop: `1px solid ${theme.palette.primary.main}`,
+              borderBottom: `1px solid ${theme.palette.primary.main}`,
+  },
+            "& .MuiDataGrid-columnHeaderTitle": {
+              flex: 1,
+              textAlign: "center",
+            },
+          }}
+          disableColumnMenu
+          disableRowSelectionOnClick
+          initialState={{
+            pagination: { paginationModel: { pageSize: 5, page: 0 } },
+          }}
+          pageSizeOptions={[5, 10]}
+        />
+
+        {/* Diálogo para crear/editar */}
+      <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
+        <DialogTitle sx={{ color: "primary.main" }}>
+          {editingProduct ? "Editar producto" : "Agregar nuevo producto"}
+        </DialogTitle>
+        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
+      <TextField
+        name="productName"
+        label="Nombre del producto"
+        value={formData.productName}
+        onChange={handleChange}
+        fullWidth
       />
-
-      {/* Diálogo para crear/editar */}
- <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
-  <DialogTitle sx={{ color: "primary.main" }}>
-    {editingProduct ? "Editar producto" : "Agregar nuevo producto"}
-  </DialogTitle>
-  <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
-    <TextField
-      name="productName"
-      label="Nombre del producto"
-      value={formData.productName}
-      onChange={handleChange}
-      fullWidth
-    />
-    <TextField
-      name="description"
-      label="Descripción"
-      value={formData.description}
-      onChange={handleChange}
-      fullWidth
-    />
-    <TextField
-      name="cathegory"
-      label="Categoría"
-      value={formData.cathegory}
-      onChange={handleChange}
-      fullWidth
-    />
-    <TextField
-      name="authorName"
-      label="Autor"
-      value={formData.authorName}
-      onChange={handleChange}
-      fullWidth
-    />
-    <TextField
-      name="creationDate"
-      label="Fecha de creación"
-      type="date"
-      value={formData.creationDate}
-      onChange={handleChange}
-      fullWidth
-      InputLabelProps={{ shrink: true }}
-    />
-    <TextField
-      name="technic"
-      label="Técnica"
-      value={formData.technic}
-      onChange={handleChange}
-      fullWidth
-    />
-    <TextField
-      name="pictureState"
-      label="Estado"
-      value={formData.pictureState}
-      onChange={handleChange}
-      fullWidth
-    />
-    <TextField
-      name="imageUrls"
-      label="URL de la imagen principal"
-      value={formData.imageUrls[0]}
-      onChange={(e) => handleChange(e, 0)}
-      fullWidth
-    />
-    {/* Podés agregar más inputs para otras URLs si querés */}
-  </DialogContent>
-  <DialogActions>
-    <Button onClick={handleClose}>Cancelar</Button>
-    <Button variant="contained" onClick={handleSave}>
-      {editingProduct ? "Guardar cambios" : "Guardar"}
-    </Button>
-  </DialogActions>
-</Dialog>
-
-    </Paper>
+      <TextField
+        name="description"
+        label="Descripción"
+        value={formData.description}
+        onChange={handleChange}
+        fullWidth
+      />
+      <TextField
+        name="cathegory"
+        label="Categoría"
+        value={formData.cathegory}
+        onChange={handleChange}
+        fullWidth
+      />
+      <TextField
+        name="authorName"
+        label="Autor"
+        value={formData.authorName}
+        onChange={handleChange}
+        fullWidth
+      />
+      <TextField
+        name="creationDate"
+        label="Fecha de creación"
+        type="date"
+        value={formData.creationDate}
+        onChange={handleChange}
+        fullWidth
+        InputLabelProps={{ shrink: true }}
+      />
+      <TextField
+        name="technic"
+        label="Técnica"
+        value={formData.technic}
+        onChange={handleChange}
+        fullWidth
+      />
+      <TextField
+        name="pictureState"
+        label="Estado"
+        value={formData.pictureState}
+        onChange={handleChange}
+        fullWidth
+      />
+      <TextField
+        name="imageUrls"
+        label="URL de la imagen principal"
+        value={formData.imageUrls[0]}
+        onChange={(e) => handleChange(e, 0)}
+        fullWidth
+      />
+      {/* Podés agregar más inputs para otras URLs si querés */}
+    </DialogContent>
+    <DialogActions>
+      <Button onClick={handleClose}>Cancelar</Button>
+      <Button variant="contained" onClick={handleSave}>
+        {editingProduct ? "Guardar cambios" : "Guardar"}
+      </Button>
+    </DialogActions>
+  </Dialog>
+      </Paper>
+  </ThemeProvider>
   );
 }

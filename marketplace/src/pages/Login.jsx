@@ -11,6 +11,8 @@ import {
   CircularProgress,
 } from "@mui/material";
 import { useAuth } from "../contexts/AuthContext";
+import theme from "../themes/theme";
+import { ThemeProvider } from "@mui/material/styles";
 
 export const Login = () => {
   const navigate = useNavigate();
@@ -49,93 +51,99 @@ export const Login = () => {
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#F7F9FC",
-        p: 2,
-      }}
-    >
-      <Paper
-        elevation={3}
-        sx={{
-          p: 5,
-          borderRadius: 3,
-          width: "100%",
-          maxWidth: 420,
-          textAlign: "center",
-        }}
+    <ThemeProvider theme={theme}>
+      <Box
+        sx={(t) => ({
+          minHeight: "100vh",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: t.palette.background.default,
+            p: 2,
+        })}
       >
-        <Typography variant="h4" fontWeight="bold" color="text.primary">
-          Bienvenido de nuevo
-        </Typography>
-        <Typography color="text.secondary" mt={1} mb={3}>
-          Ingresa con tu cuenta en Art Market.
-        </Typography>
+        <Paper
+          elevation={3}
+          sx={{
+            p: 5,
+            borderRadius: 3,
+            width: "100%",
+            maxWidth: 420,
+            textAlign: "center",
+          }}
+        >
+          <Typography variant="h4" fontWeight="bold" color="text.primary">
+            Bienvenido de nuevo
+          </Typography>
+          <Typography color="text.secondary" mt={1} mb={3}>
+            Ingresa con tu cuenta en Art Market.
+          </Typography>
 
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
-          </Alert>
-        )}
+          {error && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error}
+            </Alert>
+          )}
 
-        <Box component="form" onSubmit={handleSubmit}>
-          <TextField
-            fullWidth
-            label="Correo electrónico"
-            name="email"
-            type="email"
-            variant="outlined"
-            margin="normal"
-            value={form.email}
-            onChange={handleChange}
-          />
-          <TextField
-            fullWidth
-            label="Contraseña"
-            name="password"
-            type="password"
-            variant="outlined"
-            margin="normal"
-            value={form.password}
-            onChange={handleChange}
-          />
+          <Box component="form" onSubmit={handleSubmit}>
+            <TextField
+              fullWidth
+              label="Correo electrónico"
+              name="email"
+              type="email"
+              variant="outlined"
+              margin="normal"
+              value={form.email}
+              onChange={handleChange}
+            />
+            <TextField
+              fullWidth
+              label="Contraseña"
+              name="password"
+              type="password"
+              variant="outlined"
+              margin="normal"
+              value={form.password}
+              onChange={handleChange}
+            />
 
-          <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            size="large"
-            disabled={loading || !form.email || !form.password}
-            sx={{
-              backgroundColor: "#0099ff",
-              py: 1.3,
-              borderRadius: 2,
-              textTransform: "none",
-              fontSize: "1rem",
-              fontWeight: 600,
-              mt: 2,
-              "&:hover": { backgroundColor: "#0083e1" },
-            }}
-          >
-            {loading ? (
-              <CircularProgress size={24} color="inherit" />
-            ) : (
-              "Ingresar"
-            )}
-          </Button>
-        </Box>
+            <Button
+              type="submit"
+              fullWidth
+              variant="contained"
+              color="primary"
+              size="large"
+              disabled={loading || !form.email || !form.password}
+              sx={{
+                py: 1.3,
+                borderRadius: 2,
+                textTransform: "none",
+                fontSize: "1rem",
+                fontWeight: 600,
+                mt: 2,
+              }}
+            >
+              {loading ? (
+                <CircularProgress size={24} color="inherit" />
+              ) : (
+                "Ingresar"
+              )}
+            </Button>
+          </Box>
 
-        <Typography mt={4} color="text.secondary">
-          ¿Aún no tienes una cuenta?{" "}
-          <Link href="/register" color="#0099ff" underline="hover" fontWeight="500">
-            Registrarse
-          </Link>
-        </Typography>
-      </Paper>
-    </Box>
+          <Typography mt={4} color="text.secondary">
+            ¿Aún no tienes una cuenta?{" "}
+            <Link
+              href="/register"
+              color="primary"
+              underline="hover"
+              sx={{ fontWeight: 500 }}
+            >
+              Registrarse
+            </Link>
+          </Typography>
+        </Paper>
+      </Box>
+    </ThemeProvider>
   );
 };
