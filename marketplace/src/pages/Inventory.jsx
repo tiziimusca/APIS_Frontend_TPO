@@ -17,8 +17,13 @@ import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { getInventoriesByUserId } from "../services/inventoryService";
-import * as jwtDecode from "jwt-decode";
+import {jwtDecode} from "jwt-decode";
 import { useEffect } from "react";
+import { createProduct } from "../services/productService";
+import { deleteProduct} from "../services/productService";
+import {deleteInventory } from "../services/inventoryService";
+import { createInventory } from "../services/inventoryService";
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 export default function Inventory() {
 useEffect(() => {
@@ -27,8 +32,9 @@ useEffect(() => {
       const token = localStorage.getItem("token");
       if (!token) return;
 
-      const decoded = jwtDecode.default(token); // si estás usando Vite + jwt-decode moderna
+      const decoded = jwtDecode(token); // si estás usando Vite + jwt-decode moderna
       const userId = decoded.userId;
+      console.log("User ID from token:", userId);
       
       // GET inventarios por usuario
       const inventories = await getInventoriesByUserId(userId);
@@ -119,48 +125,99 @@ const handleChange = (e, index = 0) => {
   }
 };
 
-const handleSave = () => {
-  if (editingProduct) {
-    setProducts(
-      products.map((p) =>
-        p.id === editingProduct.id
-          ? {
-              ...p,
-              title: formData.productName,
-              description: formData.description,
-              cathegory: formData.cathegory,
-              authorName: formData.authorName,
-              creationDate: formData.creationDate,
-              technic: formData.technic,
-              status: formData.pictureState,
-              image: formData.imageUrls[0] || "https://via.placeholder.com/70",
-              imageUrls: formData.imageUrls,
-            }
-          : p
-      )
-    );
-  } else {
-    setProducts([
-      ...products,
-      {
-        id: Date.now(),
-        title: formData.productName,
-        description: formData.description,
-        cathegory: formData.cathegory,
-        authorName: formData.authorName,
-        creationDate: formData.creationDate,
-        technic: formData.technic,
-        status: formData.pictureState,
-        image: formData.imageUrls[0] || "https://via.placeholder.com/70",
-        imageUrls: formData.imageUrls,
-      },
-    ]);
+const handleSave = async () => {
+  try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Token not found");
+
+      const decoded = jwtDecode(token); // si estás usando Vite + jwt-decode moderna
+      const userId = decoded.userId;
+      console.log("User ID from token:", userId);
+      
+    if (editingProduct) {
+        setProducts(
+          products.map((p) =>
+            p.id === editingProduct.id
+              ? {
+                  ...p,
+                  title: formData.productName,
+                  description: formData.description,
+                  cathegory: formData.cathegory,
+                  authorName: formData.authorName,
+                  creationDate: formData.creationDate,
+                  technic: formData.technic,
+                  status: formData.pictureState,
+                  image: formData.imageUrls[0] || "https://via.placeholder.com/70",
+                  imageUrls: formData.imageUrls,
+                }
+              : p
+          )
+        );
+      } else {
+        // 🚀 Crear el producto en el backend
+        const productDTO = {
+          productName: formData.productName,
+          description: formData.description,
+          cathegory: formData.cathegory,
+          authorId: formData.authorId, // asegurate que exista este valor en tu form
+          creationDate: formData.creationDate,
+          technic: formData.technic,
+          pictureState: formData.pictureState,
+          imageIds: formData.imageIds || [], // IDs de imágenes si existen
+        };
+
+        const newProduct = await createProduct(productDTO);
+
+        // 🚀 Crear el inventario asociado al producto
+        const inventoryDTO = {
+          userId,
+          productId: newProduct.id,
+          stock: formData.stock || 0,
+        };
+
+        await createInventory(inventoryDTO);
+
+        // ✅ Actualizar el estado local con el nuevo producto
+        setProducts([
+          ...products,
+          {
+            id: newProduct.id,
+            title: newProduct.productName,
+            description: newProduct.description,
+            cathegory: newProduct.cathegory,
+            authorName: formData.authorName,
+            creationDate: newProduct.creationDate,
+            technic: newProduct.technic,
+            status: newProduct.pictureState,
+            image: formData.imageUrls?.[0] || "https://via.placeholder.com/70",
+            imageUrls: formData.imageUrls || [],
+          },
+        ]);
+      }
+
+      setOpen(false);
+    } catch (error) {
+    console.error("Error al guardar producto o inventario:", error);
   }
-  setOpen(false);
 };
-const handleDelete = (id) => {
-  setProducts(products.filter((p) => p.id !== id));
+const handleDelete = async (id) => {
+  try {
+    // 1️⃣ Intentar eliminar el inventario asociado
+    await deleteInventory(id);
+
+    // 2️⃣ Luego eliminar el producto
+    await deleteProduct(id);
+
+    // 3️⃣ Actualizar el estado local
+    setProducts(products.filter((p) => p.id !== id));
+
+    console.log(`Producto e inventario con ID ${id} eliminados correctamente`);
+  } catch (error) {
+    console.error("Error al eliminar producto o inventario:", error);
+  }
 };
+
+
 const handleClose = () => {
   setOpen(false);
 };
