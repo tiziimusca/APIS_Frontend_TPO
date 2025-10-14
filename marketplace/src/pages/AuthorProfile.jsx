@@ -15,7 +15,7 @@ import {
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Pagination } from '@mui/material';
-import { ThemeProvider } from '@mui/material/styles';
+import theme from '../themes/theme';
 
 
 // 📦 AuthorResponseDTO simulados
@@ -148,23 +148,23 @@ const AuthorProfile = () => {
 
   return (
     <ThemeProvider theme={theme}>
-    <Container maxWidth="md" sx={{ mt: 4 }}>
-      <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>
-        Autores Reconocidos
-      </Typography>
-      {paginatedItems.map((author) => (
-        <AuthorCard key={author.id} author={author} />
-      ))}
-      <Box display="flex" justifyContent="center" mt={4}>
-        <Pagination
-          count={totalPages}
-          page={currentPage}
-          onChange={handlePageChange}
-          variant='outlined'
-          color="primary"
-        />
-      </Box>
-    </Container>
+      <Container maxWidth="md" sx={{ mt: 4 }}>
+        <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>
+          Autores Reconocidos
+        </Typography>
+        {paginatedItems.map((author) => (
+          <AuthorCard key={author.id} author={author} />
+        ))}
+        <Box display="flex" justifyContent="center" mt={4}>
+          <Pagination
+            count={totalPages}
+            page={currentPage}
+            onChange={handlePageChange}
+            variant='outlined'
+            color="primary"
+          />
+        </Box>
+      </Container>
     </ThemeProvider>
   );
 };

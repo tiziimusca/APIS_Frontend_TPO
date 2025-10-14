@@ -50,7 +50,7 @@ export default function Navbar() {
                 sx={{
                   fontFamily: '"Playfair Display", serif',
                   fontWeight: 700,
-                  color: "primary.main",
+                  color: "primary",
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -119,7 +119,14 @@ export default function Navbar() {
                     component="img"
                     src={logo}
                     alt="profile"
-                    sx={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', border: '2px solid #1976d2' }}
+                    sx={{ 
+                      width: 36, 
+                      height: 36, 
+                      borderRadius: '50%', 
+                      objectFit: 'cover', 
+                      border: '2px solid',
+                      borderColor: 'primary.main'
+                    }}
                   />
                 </Button>
                 <Menu

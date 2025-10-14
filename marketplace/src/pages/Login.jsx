@@ -53,14 +53,14 @@ export const Login = () => {
   return (
     <ThemeProvider theme={theme}>
       <Box
-        sx={{
+        sx={(t) => ({
           minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: "#F7F9FC",
-          p: 2,
-        }}
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: t.palette.background.default,
+            p: 2,
+        })}
       >
         <Paper
           elevation={3}
@@ -111,17 +111,16 @@ export const Login = () => {
               type="submit"
               fullWidth
               variant="contained"
+              color="primary"
               size="large"
               disabled={loading || !form.email || !form.password}
               sx={{
-                backgroundColor: "#0099ff",
                 py: 1.3,
                 borderRadius: 2,
                 textTransform: "none",
                 fontSize: "1rem",
                 fontWeight: 600,
                 mt: 2,
-                "&:hover": { backgroundColor: "#0083e1" },
               }}
             >
               {loading ? (
@@ -134,7 +133,12 @@ export const Login = () => {
 
           <Typography mt={4} color="text.secondary">
             ¿Aún no tienes una cuenta?{" "}
-            <Link href="/register" color="#0099ff" underline="hover" fontWeight="500">
+            <Link
+              href="/register"
+              color="primary"
+              underline="hover"
+              sx={{ fontWeight: 500 }}
+            >
               Registrarse
             </Link>
           </Typography>

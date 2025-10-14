@@ -13,7 +13,6 @@ import TextField from '@mui/material/TextField';
 import IconButton from '@mui/material/IconButton';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
-import {ThemeProvider } from '@mui/material/styles';
 
 const drawerWidth = 220;
 

@@ -57,7 +57,7 @@ export const Register = () => {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#F7F9FC",
+          backgroundColor: theme.palette.background.default,
           p: 2,
         }}
       >
@@ -176,13 +176,11 @@ export const Register = () => {
               variant="contained"
               size="large"
               sx={{
-                backgroundColor: "#0099ff",
                 py: 1.3,
                 borderRadius: 2,
                 textTransform: "none",
                 fontSize: "1rem",
                 fontWeight: 600,
-                "&:hover": { backgroundColor: "#0083e1" },
               }}
             >
               Registrarse
@@ -191,7 +189,7 @@ export const Register = () => {
 
           <Typography mt={4} color="text.secondary">
             Ya tienes una cuenta?{" "}
-            <Link href="/login" color="#0099ff" underline="hover" fontWeight="500">
+            <Link href="/login" color="primary" underline="hover" fontWeight="500">
               Iniciar sesión
             </Link>
           </Typography>

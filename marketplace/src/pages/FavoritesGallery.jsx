@@ -10,6 +10,7 @@ import {
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import { useNavigate } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
+import theme from '../themes/theme';
 
 // Mock de obras favoritas
 const initialFavorites = [

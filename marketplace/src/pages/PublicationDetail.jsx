@@ -73,13 +73,13 @@ export default function PublicationDetail() {
             </Fade>
             <IconButton
               onClick={() => setIndex((i) => (i === 0 ? pub.imagenes.length - 1 : i - 1))}
-              sx={{ position: "absolute", top: "50%", left: 10, bgcolor: "white" }}
+              sx={{ position: "absolute", top: "50%", left: 10, bgcolor: "background.paper" }}
             >
               <ArrowBackIos />
             </IconButton>
             <IconButton
               onClick={() => setIndex((i) => (i === pub.imagenes.length - 1 ? 0 : i + 1))}
-              sx={{ position: "absolute", top: "50%", right: 10, bgcolor: "white" }}
+              sx={{ position: "absolute", top: "50%", right: 10, bgcolor: "background.paper" }}
             >
               <ArrowForwardIos />
             </IconButton>
@@ -88,7 +88,7 @@ export default function PublicationDetail() {
           <Box
             sx={{
               flex: { xs: "1", md: "35%" },
-              bgcolor: "#E3F2FD",
+              bgcolor: "primary.light",
               p: 3,
               borderRadius: 2,
               boxShadow: 3,
@@ -130,8 +130,8 @@ export default function PublicationDetail() {
                 p: 2,
                 mb: 2,
                 borderRadius: 2,
-                bgcolor: c.tipo === "critico" ? "#E3F2FD" : "#f8fafc",
-                borderLeft: c.tipo === "critico" ? "4px solid #2196F3" : "4px solid #ccc",
+                bgcolor: c.tipo === "critico" ? "primary.light" : "background.default",
+                borderLeft: c.tipo === "critico" ? `4px solid ${theme.palette.primary.main}` : `4px solid ${theme.palette.grey[400]}`,
               }}
             >
               <Avatar>{c.usuario[0]}</Avatar>
@@ -139,7 +139,7 @@ export default function PublicationDetail() {
                 <Typography fontWeight={c.tipo === "critico" ? "bold" : "normal"}>
                   {c.usuario}
                   {c.tipo === "critico" && (
-                    <Typography component="span" sx={{ ml: 1, color: "#64B5F6", fontStyle: "italic" }}>
+                    <Typography component="span" sx={{ ml: 1, color: "primary.dark", fontStyle: "italic" }}>
                       – Crítico
                     </Typography>
                   )}

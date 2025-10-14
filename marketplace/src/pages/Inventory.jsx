@@ -234,25 +234,25 @@ const handleClose = () => {
           columns={columns}
           rows={products}
           sx={{
-            border: "1px solid #1b08c4ff",
-            color: "black",
+            border: `1px solid ${theme.palette.primary.main}`,
+            color: theme.palette.text.primary,
             borderTopLeftRadius: "12px",
             borderTopRightRadius: "12px",
             overflow: "hidden",
             "& .MuiDataGrid-cell": {
               justifyContent: "center",
               alignItems: "center",
-              borderRight: '1px solid #1b08c4ff',
-              borderLeft: '1px solid #1b08c4ff',
-              borderBottom: '1px solid #1b08c4ff',
+              borderRight: `1px solid ${theme.palette.primary.main}`,
+              borderLeft: `1px solid ${theme.palette.primary.main}`,
+              borderBottom: `1px solid ${theme.palette.primary.main}`,
               display: "flex",
               fontSize: "15px",
             },
             "& .MuiDataGrid-columnHeaders": {
-              borderRight: '1px solid #1b08c4ff',
-              borderLeft: '1px solid #1b08c4ff',
-              borderBottom: '1px solid #1b08c4ff',
-              borderTop: '1px solid #1b08c4ff',
+              borderRight: `1px solid ${theme.palette.primary.main}`,
+              borderLeft: `1px solid ${theme.palette.primary.main}`,
+              borderBottom: `1px solid ${theme.palette.primary.main}`,
+              borderTop: `1px solid ${theme.palette.primary.main}`,
               borderTopLeftRadius: "12px",
               borderTopRightRadius: "12px",
               overflow: "hidden",
@@ -262,11 +262,11 @@ const handleClose = () => {
 
             },
             "& .MuiDataGrid-columnHeader": {
-              backgroundColor: "#d5d9e2ff",
-              borderRight: '1px solid #1b08c4ff',
-              borderLeft: '1px solid #1b08c4ff',
-              borderTop: '1px solid #1b08c4ff',
-              borderBottom: '1px solid #1b08c4ff',
+              backgroundColor: theme.palette.grey[200],
+              borderRight: `1px solid ${theme.palette.primary.main}`,
+              borderLeft: `1px solid ${theme.palette.primary.main}`,
+              borderTop: `1px solid ${theme.palette.primary.main}`,
+              borderBottom: `1px solid ${theme.palette.primary.main}`,
   },
             "& .MuiDataGrid-columnHeaderTitle": {
               flex: 1,

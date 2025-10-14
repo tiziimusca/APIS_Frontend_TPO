@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
+import theme from '../themes/theme';
  
 // Simulación de múltiples obras
 export const artworks = [
