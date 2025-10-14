@@ -9,6 +9,8 @@ import {
   Grid,
   Box,
 } from '@mui/material';
+import { ThemeProvider } from '@mui/material/styles';
+import theme from '../themes/theme';
  
 // 🎨 Mock de datos
 const artwork = {
@@ -26,43 +28,45 @@ const artwork = {
  
 const ProductDetail = () => {
   return (
-    <Container maxWidth="md" sx={{ mt: 5 }}>
-      <Card>
-        <CardMedia
-          component="img"
-          height="400"
-          image={artwork.imageUrl}
-          alt={artwork.title}
-        />
-        <CardContent>
-          <Typography variant="h3" gutterBottom>
-            {artwork.title}
-          </Typography>
-          <Typography variant="subtitle1" color="text.secondary">
-            por {artwork.artist}
-          </Typography>
-          <Typography variant="body1" sx={{ mt: 2 }}>
-            {artwork.description}
-          </Typography>
- 
-          <Grid container spacing={2} sx={{ mt: 3 }}>
-            <Grid item xs={6}>
-                <Typography variant="h5" sx={{ fontWeight: 'bold' }}>Especificaciones</Typography>
-              <Box>
-                <Typography variant="body2"><strong>Tecnica:</strong> {artwork.medium}</Typography>
-                <Typography variant="body2"><strong>Tamaño:</strong> {artwork.size}</Typography>
-                <Typography variant="body2"><strong>Año:</strong> {artwork.year}</Typography>
-                <Typography variant="body2"><strong>Framing:</strong> {artwork.framing}</Typography>
-              </Box>
+    <ThemeProvider theme={theme}>
+      <Container maxWidth="md" sx={{ mt: 5 }}>
+        <Card>
+          <CardMedia
+            component="img"
+            height="400"
+            image={artwork.imageUrl}
+            alt={artwork.title}
+          />
+          <CardContent>
+            <Typography variant="h3" gutterBottom>
+              {artwork.title}
+            </Typography>
+            <Typography variant="subtitle1" color="text.secondary">
+              por {artwork.artist}
+            </Typography>
+            <Typography variant="body1" sx={{ mt: 2 }}>
+              {artwork.description}
+            </Typography>
+  
+            <Grid container spacing={2} sx={{ mt: 3 }}>
+              <Grid item xs={6}>
+                  <Typography variant="h5" sx={{ fontWeight: 'bold' }}>Especificaciones</Typography>
+                <Box>
+                  <Typography variant="body2"><strong>Tecnica:</strong> {artwork.medium}</Typography>
+                  <Typography variant="body2"><strong>Tamaño:</strong> {artwork.size}</Typography>
+                  <Typography variant="body2"><strong>Año:</strong> {artwork.year}</Typography>
+                  <Typography variant="body2"><strong>Framing:</strong> {artwork.framing}</Typography>
+                </Box>
+              </Grid>
+              <Grid item xs={6} display="flex" flexDirection="column" alignItems="center">
+                <Typography variant="h4" color="primary">Valuada en</Typography>
+                <Typography variant="h4" color="primary">{artwork.price}</Typography>
+              </Grid>
             </Grid>
-            <Grid item xs={6} display="flex" flexDirection="column" alignItems="center">
-              <Typography variant="h4" color="primary">Valuada en</Typography>
-              <Typography variant="h4" color="primary">{artwork.price}</Typography>
-            </Grid>
-          </Grid>
-        </CardContent>
-      </Card>
-    </Container>
+          </CardContent>
+        </Card>
+      </Container>
+    </ThemeProvider>
   );
 }
  

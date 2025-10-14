@@ -13,6 +13,8 @@ import {
   IconButton,
 } from "@mui/material";
 import { DataGrid } from "@mui/x-data-grid";
+import { ThemeProvider } from "@mui/material/styles";
+import theme from "../themes/theme";
 
 export default function Record() {
   const [purchases, setPurchases] = useState([
@@ -57,64 +59,66 @@ export default function Record() {
 
 
   return (
-    <Paper sx={{ height: "80vh", width: "90%", m: "auto", mt: 4, p: 2 }}>
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-            <Typography variant="h5" color="primary">
-                <u>Historial de Operaciones</u>
-            </Typography>
-        </Box>
-      <DataGrid
-        columns={columns}
-        rows={purchases}
-        sx={{
-          border: "1px solid #1b08c4ff",
-          color: "black",
-          borderTopLeftRadius: "12px",
-          borderTopRightRadius: "12px",
-          overflow: "hidden",
-          "& .MuiDataGrid-cell": {
-            justifyContent: "center",
-            alignItems: "center",
-            borderRight: '1px solid #1b08c4ff',
-            borderLeft: '1px solid #1b08c4ff',
-            borderBottom: '1px solid #1b08c4ff',
-            display: "flex",
-            fontSize: "15px",
-          },
-          "& .MuiDataGrid-columnHeaders": {
-            borderRight: '1px solid #1b08c4ff',
-            borderLeft: '1px solid #1b08c4ff',
-            borderBottom: '1px solid #1b08c4ff',
-            borderTop: '1px solid #1b08c4ff',
+    <ThemeProvider theme={theme}>
+      <Paper sx={{ height: "80vh", width: "90%", m: "auto", mt: 4, p: 2 }}>
+          <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+              <Typography variant="h5" color="primary">
+                  <u>Historial de Operaciones</u>
+              </Typography>
+          </Box>
+        <DataGrid
+          columns={columns}
+          rows={purchases}
+          sx={{
+            border: "1px solid #1b08c4ff",
+            color: "black",
             borderTopLeftRadius: "12px",
             borderTopRightRadius: "12px",
             overflow: "hidden",
-            fontWeight: "bold",
-            fontSize: "20px",
-            textAlign: "center",
+            "& .MuiDataGrid-cell": {
+              justifyContent: "center",
+              alignItems: "center",
+              borderRight: '1px solid #1b08c4ff',
+              borderLeft: '1px solid #1b08c4ff',
+              borderBottom: '1px solid #1b08c4ff',
+              display: "flex",
+              fontSize: "15px",
+            },
+            "& .MuiDataGrid-columnHeaders": {
+              borderRight: '1px solid #1b08c4ff',
+              borderLeft: '1px solid #1b08c4ff',
+              borderBottom: '1px solid #1b08c4ff',
+              borderTop: '1px solid #1b08c4ff',
+              borderTopLeftRadius: "12px",
+              borderTopRightRadius: "12px",
+              overflow: "hidden",
+              fontWeight: "bold",
+              fontSize: "20px",
+              textAlign: "center",
 
+            },
+            "& .MuiDataGrid-columnHeader": {
+              backgroundColor: "#d5d9e2ff",
+              borderRight: '1px solid #1b08c4ff',
+              borderLeft: '1px solid #1b08c4ff',
+              borderTop: '1px solid #1b08c4ff',
+              borderBottom: '1px solid #1b08c4ff',
           },
-          "& .MuiDataGrid-columnHeader": {
-            backgroundColor: "#d5d9e2ff",
-            borderRight: '1px solid #1b08c4ff',
-            borderLeft: '1px solid #1b08c4ff',
-            borderTop: '1px solid #1b08c4ff',
-            borderBottom: '1px solid #1b08c4ff',
-        },
-          "& .MuiDataGrid-columnHeaderTitle": {
-            textAlign: "center",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-          },
-        }}
-        disableColumnMenu
-        disableRowSelectionOnClick
-        initialState={{
-          pagination: { paginationModel: { pageSize: 5, page: 0 } },
-        }}
-        pageSizeOptions={[5, 10]}
-      />
-    </Paper>
+            "& .MuiDataGrid-columnHeaderTitle": {
+              textAlign: "center",
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+            },
+          }}
+          disableColumnMenu
+          disableRowSelectionOnClick
+          initialState={{
+            pagination: { paginationModel: { pageSize: 5, page: 0 } },
+          }}
+          pageSizeOptions={[5, 10]}
+        />
+      </Paper>
+    </ThemeProvider>
   );
 }

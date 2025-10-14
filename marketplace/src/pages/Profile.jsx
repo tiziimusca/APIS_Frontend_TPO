@@ -17,7 +17,8 @@ import {
   ListItemAvatar,
   ListItemText
 } from '@mui/material';
-
+import { ThemeProvider } from '@mui/material/styles';
+import theme from '../themes/theme';  
 import { Link } from "react-router-dom";
 
 // 🧪 MOCK DATA SIMULADA
@@ -195,14 +196,16 @@ const HighlightedReviews = ({ comments }) => (
 // 🧠 PÁGINA PRINCIPAL
 const Profile = () => {
   return (
-    <Container maxWidth="md" sx={{ mt: 4 }}>
-      <Paper elevation={3} sx={{ p: 3, mb: 4, borderRadius: 2 }}>
-        <ProfileHeader user={mockUser} />
-        <SpecialComment comment={latestComment} />
-        <ValidatedArtworks inventory={mockInventory} />
-        <HighlightedReviews comments={enrichedComments} />
-      </Paper>
-    </Container>
+    <ThemeProvider theme={theme}>
+      <Container maxWidth="md" sx={{ mt: 4 }}>
+        <Paper elevation={3} sx={{ p: 3, mb: 4, borderRadius: 2 }}>
+          <ProfileHeader user={mockUser} />
+          <SpecialComment comment={latestComment} />
+          <ValidatedArtworks inventory={mockInventory} />
+          <HighlightedReviews comments={enrichedComments} />
+        </Paper>
+      </Container>
+    </ThemeProvider>
   );
 }
 

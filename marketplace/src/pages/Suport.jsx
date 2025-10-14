@@ -21,6 +21,8 @@ import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import EmailIcon from '@mui/icons-material/Email';
 import ChatIcon from '@mui/icons-material/Chat';
 import BugReportIcon from '@mui/icons-material/BugReport';
+import { ThemeProvider } from '@mui/material/styles';
+import theme from '../themes/theme';
 
 // Página de soporte / centro de ayuda
 export default function Suport() {
@@ -45,89 +47,91 @@ export default function Suport() {
 	);
 
 	return (
-		<Box sx={{ px: { xs: 2, md: 6 }, py: 6, maxWidth: 1200, mx: 'auto' }}>
-			<Box textAlign="center" mb={6}>
-				<HelpOutlineIcon color="primary" sx={{ fontSize: 50, mb: 1 }} />
-				<Typography variant="h4" fontWeight={700} gutterBottom>Centro de Ayuda</Typography>
-				<Typography color="text.secondary" maxWidth={700} mx="auto">
-					Encuentra respuestas rápidas, navega por categorías o contáctanos. Estamos para ayudarte a que tu experiencia sea excelente.
-				</Typography>
-			</Box>
-
-			{/* Buscador */}
-			<Box maxWidth={700} mx="auto" mb={4}>
-				<TextField
-					fullWidth
-					placeholder="Buscar: publicar obra, cambiar contraseña, pagos…"
-					value={query}
-					onChange={e => setQuery(e.target.value)}
-					InputProps={{
-						startAdornment: (
-							<InputAdornment position="start">
-								<SearchIcon />
-							</InputAdornment>
-						)
-					}}
-				/>
-			</Box>
-
-			{/* Chips categorías */}
-			<Stack direction="row" spacing={1} flexWrap="wrap" justifyContent="center" mb={5}>
-				<Chip
-					label="Todas"
-					color={!category ? 'primary' : 'default'}
-					onClick={() => setCategory('')}
-					variant={!category ? 'filled' : 'outlined'}
-				/>
-				{categories.map(c => (
-					<Chip
-						key={c}
-						label={c}
-						color={category === c ? 'primary' : 'default'}
-						onClick={() => setCategory(c)}
-						variant={category === c ? 'filled' : 'outlined'}
-					/>
-				))}
-			</Stack>
-
-			<Grid container spacing={4}>
-				<Grid item xs={12} md={8}>
-					<Typography variant="h6" fontWeight={600} mb={2}>
-						{category ? `FAQs de ${category}` : 'Preguntas Frecuentes'} ({filteredFaqs.length})
+		<ThemeProvider theme={theme}>
+			<Box sx={{ px: { xs: 2, md: 6 }, py: 6, maxWidth: 1200, mx: 'auto' }}>
+				<Box textAlign="center" mb={6}>
+					<HelpOutlineIcon color="primary" sx={{ fontSize: 50, mb: 1 }} />
+					<Typography variant="h4" fontWeight={700} gutterBottom>Centro de Ayuda</Typography>
+					<Typography color="text.secondary" maxWidth={700} mx="auto">
+						Encuentra respuestas rápidas, navega por categorías o contáctanos. Estamos para ayudarte a que tu experiencia sea excelente.
 					</Typography>
-					{filteredFaqs.map(f => (
-						<Accordion key={f.id} disableGutters>
-							<AccordionSummary expandIcon={<ExpandMoreIcon />}> 
-								<Typography fontWeight={600}>{f.q}</Typography>
-							</AccordionSummary>
-							<AccordionDetails>
-								<Typography color="text.secondary">{f.a}</Typography>
-								<Typography mt={1} variant="caption" color="text.disabled">Categoría: {f.cat}</Typography>
-							</AccordionDetails>
-						</Accordion>
-					))}
-					{filteredFaqs.length === 0 && (
-						<Paper sx={{ p: 3, textAlign: 'center', mt: 2 }}>
-							<Typography fontWeight={600}>Sin resultados</Typography>
-							<Typography variant="body2" color="text.secondary">Prueba con otras palabras o categoría.</Typography>
-						</Paper>
-					)}
-				</Grid>
+				</Box>
 
-			</Grid>
-            <Paper sx={{ p: 3, mt: 6, maxWidth: 400, mx: 'auto', textAlign: 'center' }} elevation={3}>
-                <Typography variant="h6" fontWeight={600} gutterBottom>Contacto rápido</Typography>
-                <Stack spacing={2}>
-                    <Button startIcon={<EmailIcon />} variant="contained" fullWidth>Enviar correo</Button>
-                    <Button startIcon={<ChatIcon />} variant="outlined" fullWidth>Abrir chat</Button>
-                    <Button startIcon={<BugReportIcon />} variant="text" fullWidth>Reportar problema</Button>
-                </Stack>
-                <Divider sx={{ my: 2 }} />
-                <Typography variant="body2" color="text.secondary">
-                    Tiempo de respuesta estimado: 24h hábiles.
-                </Typography>
-            </Paper>
-		</Box>
+				{/* Buscador */}
+				<Box maxWidth={700} mx="auto" mb={4}>
+					<TextField
+						fullWidth
+						placeholder="Buscar: publicar obra, cambiar contraseña, pagos…"
+						value={query}
+						onChange={e => setQuery(e.target.value)}
+						InputProps={{
+							startAdornment: (
+								<InputAdornment position="start">
+									<SearchIcon />
+								</InputAdornment>
+							)
+						}}
+					/>
+				</Box>
+
+				{/* Chips categorías */}
+				<Stack direction="row" spacing={1} flexWrap="wrap" justifyContent="center" mb={5}>
+					<Chip
+						label="Todas"
+						color={!category ? 'primary' : 'default'}
+						onClick={() => setCategory('')}
+						variant={!category ? 'filled' : 'outlined'}
+					/>
+					{categories.map(c => (
+						<Chip
+							key={c}
+							label={c}
+							color={category === c ? 'primary' : 'default'}
+							onClick={() => setCategory(c)}
+							variant={category === c ? 'filled' : 'outlined'}
+						/>
+					))}
+				</Stack>
+
+				<Grid container spacing={4}>
+					<Grid item xs={12} md={8}>
+						<Typography variant="h6" fontWeight={600} mb={2}>
+							{category ? `FAQs de ${category}` : 'Preguntas Frecuentes'} ({filteredFaqs.length})
+						</Typography>
+						{filteredFaqs.map(f => (
+							<Accordion key={f.id} disableGutters>
+								<AccordionSummary expandIcon={<ExpandMoreIcon />}> 
+									<Typography fontWeight={600}>{f.q}</Typography>
+								</AccordionSummary>
+								<AccordionDetails>
+									<Typography color="text.secondary">{f.a}</Typography>
+									<Typography mt={1} variant="caption" color="text.disabled">Categoría: {f.cat}</Typography>
+								</AccordionDetails>
+							</Accordion>
+						))}
+						{filteredFaqs.length === 0 && (
+							<Paper sx={{ p: 3, textAlign: 'center', mt: 2 }}>
+								<Typography fontWeight={600}>Sin resultados</Typography>
+								<Typography variant="body2" color="text.secondary">Prueba con otras palabras o categoría.</Typography>
+							</Paper>
+						)}
+					</Grid>
+
+				</Grid>
+				<Paper sx={{ p: 3, mt: 6, maxWidth: 400, mx: 'auto', textAlign: 'center' }} elevation={3}>
+					<Typography variant="h6" fontWeight={600} gutterBottom>Contacto rápido</Typography>
+					<Stack spacing={2}>
+						<Button startIcon={<EmailIcon />} variant="contained" fullWidth>Enviar correo</Button>
+						<Button startIcon={<ChatIcon />} variant="outlined" fullWidth>Abrir chat</Button>
+						<Button startIcon={<BugReportIcon />} variant="text" fullWidth>Reportar problema</Button>
+					</Stack>
+					<Divider sx={{ my: 2 }} />
+					<Typography variant="body2" color="text.secondary">
+						Tiempo de respuesta estimado: 24h hábiles.
+					</Typography>
+				</Paper>
+			</Box>
+		</ThemeProvider>
 	);
 }
 
