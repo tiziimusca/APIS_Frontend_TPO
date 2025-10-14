@@ -9,11 +9,14 @@ import {
   List,
   ListItem,
   ListItemText,
-  Divider
+  Divider,
+  ThemeProvider
 } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Pagination } from '@mui/material';
+import { ThemeProvider } from '@mui/material/styles';
+
 
 // 📦 AuthorResponseDTO simulados
 const mockAuthors = [
@@ -144,6 +147,7 @@ const AuthorProfile = () => {
   } = usePagination(mockAuthors, 5);
 
   return (
+    <ThemeProvider theme={theme}>
     <Container maxWidth="md" sx={{ mt: 4 }}>
       <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>
         Autores Reconocidos
@@ -161,6 +165,7 @@ const AuthorProfile = () => {
         />
       </Box>
     </Container>
+    </ThemeProvider>
   );
 };
 

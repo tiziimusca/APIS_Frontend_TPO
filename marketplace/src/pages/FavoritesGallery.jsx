@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import { useNavigate } from 'react-router-dom';
+import { ThemeProvider } from '@mui/material/styles';
 
 // Mock de obras favoritas
 const initialFavorites = [
@@ -49,6 +50,7 @@ const FavoritesGallery = () => {
   };
 
   return (
+    <ThemeProvider theme={theme}>
     <>
       <Typography variant="h4" gutterBottom sx={{ mt: 4, fontWeight: 'bold' }}>
         Mis Favoritos
@@ -99,6 +101,7 @@ const FavoritesGallery = () => {
         ))}
       </Grid>
     </>
+    </ThemeProvider>
   );
 };
 

@@ -8,6 +8,7 @@ import {
   Button,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import { ThemeProvider } from '@mui/material/styles';
  
 // Simulación de múltiples obras
 export const artworks = [
@@ -95,6 +96,7 @@ const Gallery = () => {
     const navigate = useNavigate();
     
     return (
+      <ThemeProvider theme={theme}>
         <>
         <Typography variant="h4" gutterBottom sx={{ mt: 4 }}>
             Art Gallery
@@ -131,6 +133,7 @@ const Gallery = () => {
             ))}
         </Grid>
         </>
+      </ThemeProvider>
     );
 };
  
