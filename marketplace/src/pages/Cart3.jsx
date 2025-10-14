@@ -10,6 +10,7 @@ import {
   Paper,
   Divider
 } from '@mui/material';
+import {ThemeProvider } from '@mui/material/styles';
 
 const Cart3 = () => {
   const [paymentData, setPaymentData] = useState({
@@ -24,6 +25,7 @@ const Cart3 = () => {
   };
  
   return (
+    <ThemeProvider theme={theme}>
     <Paper elevation={3} sx={{ m:1, padding: 3 }}>
         <Container maxWidth="sm">
         <Box sx={{ mb: 2}}>
@@ -84,6 +86,7 @@ const Cart3 = () => {
         </Box>
         </Container>
     </Paper>
+    </ThemeProvider>
   );
 };
 

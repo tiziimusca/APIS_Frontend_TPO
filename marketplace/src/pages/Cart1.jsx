@@ -12,6 +12,7 @@ import {
   Paper
 } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
+import { ThemeProvider} from '@mui/material/styles';
  
 const cartItems = [
   {
@@ -40,6 +41,7 @@ const cartItems = [
 const Cart1 = () => {
     const subtotal = cartItems.reduce((acc, item) => acc + item.price, 0);
     return (
+      <ThemeProvider theme={theme}>
         <Paper elevation={3} sx={{ m:1, padding: 3 }}>
         <Typography variant="h5" gutterBottom>
             🛒 Tu carrito
@@ -73,6 +75,7 @@ const Cart1 = () => {
             El costo de envío se calcula en el siguiente paso.
         </Typography>
         </Paper>
+      </ThemeProvider>
     );
 };
  

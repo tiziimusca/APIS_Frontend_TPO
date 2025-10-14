@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import Cart1 from "./Cart1";
 import Cart2 from "./Cart2";
 import Cart3 from "./Cart3";
+import { ThemeProvider } from '@mui/material/styles';
 
 const CartNavigation = () => {
     const [activeStep, setActiveStep] = useState(0);
@@ -74,6 +75,7 @@ const CartNavigation = () => {
     };
  
     return (
+        <ThemeProvider theme={theme}>
         <Paper elevation={3} sx={{ p: 4, mb: 4, minHeight: 600 }}>
             <Box sx={{ maxWidth: 1000 }}>
                 <Typography variant="h4" sx={{ mb: 3 }}>
@@ -128,6 +130,7 @@ const CartNavigation = () => {
                 </Snackbar>
             </Box>
         </Paper>
+        </ThemeProvider>
     );
 };
  

@@ -12,6 +12,7 @@ import {
   Button
 } from '@mui/material';
 import { useNavigate } from 'react-router';
+import { ThemeProvider } from '@mui/material/styles';
  
 // 🧪 Mock de datos simulando respuesta del backend
 const mockPurchaseData = {
@@ -35,6 +36,7 @@ const Cart4 = () => {
     };    
    
     return (
+        <ThemeProvider theme={theme}>
         <Container maxWidth="sm">
         <Box sx={{ mt: 4 }}>
             <Typography variant="h4" gutterBottom>
@@ -77,6 +79,7 @@ const Cart4 = () => {
             </Box>
         </Box>
         </Container>
+        </ThemeProvider>
     );
 };
 

@@ -11,6 +11,7 @@ import {
     Radio,
     Paper
 } from '@mui/material';
+import {ThemeProvider } from '@mui/material/styles';
  
 // 🧪 Mock de tarifas por país y tipo de envío
 const shippingRates = {
@@ -49,6 +50,7 @@ const Cart2 = () => {
     };
     
     return (
+        <ThemeProvider theme={theme}>
         <Paper elevation={3} sx={{ m:1, padding: 3 }}>
         <Container maxWidth="sm">
             <Box sx={{ mb: 2 }}>
@@ -140,6 +142,7 @@ const Cart2 = () => {
             </Box>
         </Container>
         </Paper>
+        </ThemeProvider>
     );
 };
 
