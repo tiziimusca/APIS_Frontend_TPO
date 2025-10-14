@@ -53,11 +53,14 @@ export default function CardPubli({ title, artist, image, price }) {
   return (
     <Card
       sx={{
-        maxWidth: 300, // más ancho
+        width: '100%', 
+        height: '100%', 
+        display: 'flex', 
+        flexDirection: 'column', 
+
         borderRadius: 3,
         boxShadow: 4,
         overflow: "hidden",
-        m: 1,
         transition: "transform 0.2s, box-shadow 0.2s",
         "&:hover": {
           transform: "scale(1.03)",
@@ -65,7 +68,7 @@ export default function CardPubli({ title, artist, image, price }) {
         },
       }}
     >
-      <CardActionArea>
+      <CardActionArea sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
         <CardMedia
           component="img"
           image={image}
@@ -77,7 +80,7 @@ export default function CardPubli({ title, artist, image, price }) {
             boxShadow: 'inset 0 0 8px rgba(0,0,0,0.15)', // efecto profundidad
           }}
         />
-        <CardContent sx={{ p: 0.4, textAlign: "center", height: 70}}>
+        <CardContent sx={{ p: 0.4, textAlign: "center", flexGrow: 1 }}>
           <Typography variant="subtitle1"
             sx={{ fontWeight: 600, fontSize: "0.9rem" }}>
             {title}

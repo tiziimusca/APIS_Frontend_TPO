@@ -5,18 +5,9 @@ import imagen from "../assets/imagen.jpg";
 import imagen2 from "../assets/imagen2.jpg";
 import { useTheme } from '@mui/material/styles';
 import { Autocomplete, TextField } from "@mui/material";
+import Pagination from '@mui/material/Pagination';
+import Stack from '@mui/material/Stack';
 
-
-const ITEM_HEIGHT = 48;
-const ITEM_PADDING_TOP = 8;
-const MenuProps = {
-  PaperProps: {
-    style: {
-      maxHeight: ITEM_HEIGHT * 4.5 + ITEM_PADDING_TOP,
-      width: 250,
-    },
-  },
-};
 
 export default function HomePage() {
   const publicaciones = [
@@ -51,6 +42,12 @@ export default function HomePage() {
   const [tecnica, setTecnica] = useState([]);
   const [precio, setPrecio] = useState(10000);
   const [filteredPublications, setFilteredPublications] = useState(publicaciones);
+  const [paginaActual, setPagina] = useState(1);
+  const publicacionesPorPagina = 6;
+  const indexUltimaPublicacion = paginaActual * publicacionesPorPagina;
+  const indexPrimeraPublicacion = indexUltimaPublicacion - publicacionesPorPagina;
+  const publicacionesActuales = filteredPublications.slice(indexPrimeraPublicacion, indexUltimaPublicacion);
+  const paginate = (pageNumber) => setPagina(pageNumber);
 
 
   useEffect(() => {
@@ -61,6 +58,7 @@ export default function HomePage() {
             (pub.price <= precio);
     });
     setFilteredPublications(result);
+    setPagina(1); 
     }, [personName, categoria, tecnica, precio]);
 
   const handleClearFilters = () => {
@@ -206,31 +204,51 @@ export default function HomePage() {
       </Box>
 
       {/* GALERÍA */}
-      <Box sx={{ flexGrow: 1 }}>
-        <Typography variant="h4" sx={{ color: "#222", mb: 3, fontWeight: 600 }}>
-          Obras de Arte
-        </Typography>
+      <Box 
+            sx={{ 
+              maxWidth: '1200px', // Un límite razonable, puedes ajustarlo
+              mx: 'auto',        // Margen automático en los ejes X para centrarlo
+              px: 2              // Un poco de padding para que no toque los bordes en pantallas chicas
+            }}
+          >
+        <Box sx={{ flexGrow: 1 }}>
+          <Typography variant="h4" sx={{ color: "#222", mb: 3, fontWeight: 600 }}>
+            Obras de Arte
+          </Typography>
 
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
-          {filteredPublications.map((value) => (
-            <Box
-              key={value.id}
-              sx={{
-                transition: "all 0.2s ease-in-out",
-                "&:hover": {
-                  transform: "translateY(-4px)",
-                  boxShadow: "0 6px 12px rgba(0,0,0,0.1)",
-                },
-              }}
-            >
-              <CardPubli
-                title={value.title}
-                artist={value.artist}
-                image={value.image}
-                price={value.price}
-              />
-            </Box>
-          ))}
+          {/* ✅ Este Box es el contenedor de la grilla. Las propiedades ya están correctas. */}
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
+            {publicacionesActuales.map((value) => (
+              <Box
+                key={value.id}
+                sx={{
+                  width: { 
+                    xs: '100%', 
+                    sm: 'calc(50% - 12px)', 
+                    md: 'calc(33.333% - 16px)' 
+                  },
+                }}
+              >
+                <CardPubli
+                  title={value.title}
+                  artist={value.artist}
+                  image={value.image}
+                  price={value.price}
+                />
+              </Box>
+            ))}
+          </Box>
+
+          {/* ✅ Ponemos la paginación AFUERA de la grilla y la centramos */}
+          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+            <Pagination 
+              count={Math.ceil(filteredPublications.length / publicacionesPorPagina)} 
+              page={paginaActual} 
+              variant="outlined" 
+              color="primary" 
+              onChange={(event, page) => paginate(page)} 
+            />
+          </Box>
         </Box>
       </Box>
     </Box>
