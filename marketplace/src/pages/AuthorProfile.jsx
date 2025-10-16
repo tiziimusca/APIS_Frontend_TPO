@@ -30,7 +30,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { Link } from 'react-router-dom';
 import theme from '../themes/theme';
 import { getAllAuthors, createAuthor, updateAuthor, deleteAuthor } from '../services/authorService';
-import jwtDecode from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
 
 // util simple para normalizar strings
 const normalize = (s='') => s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
