@@ -7,248 +7,217 @@ import { ThemeProvider } from '@mui/material/styles';
 import { Autocomplete, TextField } from "@mui/material";
 import Pagination from '@mui/material/Pagination';
 import theme from '../themes/theme';
+import { getAllPublications } from "../services/publicationService";
+import FilterPanel from "../components/FilterPanel";
+import * as React from 'react';
+import Paper from '@mui/material/Paper';
+import InputBase from '@mui/material/InputBase';
+import Divider from '@mui/material/Divider';
+import IconButton from '@mui/material/IconButton';
+import MenuIcon from '@mui/icons-material/Menu';
+import SearchIcon from '@mui/icons-material/Search';
+import DirectionsIcon from '@mui/icons-material/Directions';
+import CloseIcon from '@mui/icons-material/Close';
 
+const mainContainerSx = {
+  display: "flex",
+  gap: 4,
+  px: 6,
+  py: 4,
+  minHeight: "100vh",
+  pb: 6, // Espacio para el footer
+};
+
+const filtersColumnSx = {
+  width: 250,
+  flexShrink: 0,
+  background: "linear-gradient(to bottom, #ffffff, #f2f3f7)",
+  borderRadius: 3,
+  border: "1px solid #e0e0e0",
+  p: 3,
+  boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+  display: "flex",
+  flexDirection: "column",
+  justifyContent: "space-between",
+  height: "fit-content",
+  position: "sticky",
+  top: '20vh',
+  
+};
+
+const autocompleteSx = {
+  backgroundColor: "white",
+  borderRadius: 1,
+  "& .MuiOutlinedInput-root": { borderRadius: 2 },
+};
 
 export default function HomePage() {
-  const publicaciones = [
-    { id: 1, title: "Obra Maestra 1", artist: "Artista 1", image: imagen, price: 100, category: "Pintura", technique: "Óleo" },
-    { id: 2, title: "Obra Maestra 2", artist: "Artista 2", image: imagen2, price: 200, category: "Escultura", technique: "Acuarela" },
-    { id: 3, title: "Obra Maestra 3", artist: "Artista 3", image: imagen, price: 300, category: "Fotografía", technique: "Digital" },
-    { id: 4, title: "Obra Maestra 4", artist: "Artista 4", image: imagen2, price: 400, category: "Pintura", technique: "Óleo" },
-    { id: 5, title: "Obra Maestra 5", artist: "Artista 5", image: imagen, price: 500, category: "Escultura", technique: "Acuarela" },
-    { id: 6, title: "Obra Maestra 6", artist: "Artista 1", image: imagen2, price: 600, category: "Fotografía", technique: "Digital" },
-    { id: 7, title: "Obra Maestra 7", artist: "Artista 2", image: imagen, price: 700, category: "Pintura", technique: "Óleo" },
-    { id: 8, title: "Obra Maestra 8", artist: "Artista 3", image: imagen2, price: 800, category: "Escultura", technique: "Acuarela" },
-    { id: 9, title: "Obra Maestra 9", artist: "Artista 4", image: imagen, price: 900, category: "Fotografía", technique: "Digital" },
-    { id: 10, title: "Obra Maestra 10", artist: "Artista 5", image: imagen2, price: 1000, category: "Pintura", technique: "Óleo" },
-    { id: 11, title: "Obra Maestra 11", artist: "Artista 1", image: imagen, price: 1100, category: "Escultura", technique: "Acuarela" },
-    { id: 12, title: "Obra Maestra 12", artist: "Artista 2", image: imagen2, price: 1200, category: "Fotografía", technique: "Digital" },
-    { id: 13, title: "Obra Maestra 13", artist: "Artista 3", image: imagen, price: 1300, category: "Pintura", technique: "Óleo" },
-    { id: 14, title: "Obra Maestra 14", artist: "Artista 4", image: imagen2, price: 1400, category: "Escultura", technique: "Acuarela" }, 
-    { id: 15, title: "Obra Maestra 15", artist: "Artista 5", image: imagen, price: 1500, category: "Fotografía", technique: "Digital" },
-    { id: 16, title: "Obra Maestra 16", artist: "Artista 1", image: imagen2, price: 1600, category: "Pintura", technique: "Óleo" },
-    { id: 17, title: "Obra Maestra 17", artist: "Artista 2", image: imagen, price: 1700, category: "Escultura", technique: "Acuarela" },
-    { id: 18, title: "Obra Maestra 18", artist: "Artista 3", image: imagen2, price: 1800, category: "Fotografía", technique: "Digital" },
-    { id: 19, title: "Obra Maestra 19", artist: "Artista 4", image: imagen, price: 1900, category: "Pintura", technique: "Óleo" },
-    { id: 20, title: "Obra Maestra 20", artist: "Artista 5", image: imagen2, price: 2000, category: "Escultura", technique: "Acuarela" },
-  ];
 
-  const names = ["Artista 1", "Artista 2", "Artista 3"];
-  const categorias = ["Pintura", "Escultura", "Fotografía"];
-  const tecnicas = ["Óleo", "Acuarela", "Digital"];
+  const [publicaciones, setPublicaciones] = useState([]); 
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filteredPublications, setFilteredPublications] = useState([]);
+  const [totalPages, setTotalPages] = useState(0); 
 
-  const [personName, setPersonName] = useState([]);
-  const [categoria, setCategoria] = useState([]);
-  const [tecnica, setTecnica] = useState([]);
-  const [precio, setPrecio] = useState(10000);
-  const [filteredPublications, setFilteredPublications] = useState(publicaciones);
+  const [publicationType, setPublicationType] = useState([]);
+  const [hasDiscount, setHasDiscount] = useState(false);
+  const [price, setPrice] = useState(10000);
+
   const [paginaActual, setPagina] = useState(1);
   const publicacionesPorPagina = 6;
-  const indexUltimaPublicacion = paginaActual * publicacionesPorPagina;
-  const indexPrimeraPublicacion = indexUltimaPublicacion - publicacionesPorPagina;
-  const publicacionesActuales = filteredPublications.slice(indexPrimeraPublicacion, indexUltimaPublicacion);
-  const paginate = (pageNumber) => setPagina(pageNumber);
 
+useEffect(() => {
+  const loadPublications = async () => {
+    try {
+      const filters = {
+        publicationType: publicationType,
+        hasDiscount: hasDiscount,
+        maxPrice: price,
+      };
+      const pageIndex = paginaActual - 1;
 
-  useEffect(() => {
-    const result = publicaciones.filter((pub) => {
-      return (!personName.length || personName.includes(pub.artist)) &&
-            (!categoria.length || categoria.includes(pub.category)) &&
-            (!tecnica.length || tecnica.includes(pub.technique)) &&
-            (pub.price <= precio);
-    });
-    setFilteredPublications(result);
-    setPagina(1); 
-    }, [personName, categoria, tecnica, precio]);
-
-  const handleClearFilters = () => {
-    setPersonName([]);
-    setCategoria([]);
-    setTecnica([]);
-    setPrecio(10000);
+      const data = await getAllPublications(pageIndex, publicacionesPorPagina, filters);
+      
+      if (data && data.content) {
+        setPublicaciones(data.content);      // Guardamos el "original"
+        setFilteredPublications(data.content); // Mostramos todo al principio
+        setTotalPages(data.totalPages);
+        console.log("Publicaciones cargadas:", data.content);
+      }
+    } catch (error) {
+      console.error("Error al cargar publicaciones:", error);
+    }
   };
 
-  return (
+  loadPublications();
+}, [paginaActual, publicationType, hasDiscount, price]);
+
+useEffect(() => {
+  let result = publicaciones; 
+
+  if (searchTerm) {
+    result = publicaciones.filter(pub =>
+      pub.productName && pub.productName.toLowerCase().includes(searchTerm.toLowerCase()) || pub.authorName && pub.authorName.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }
+  setFilteredPublications(result);
+
+}, [searchTerm, publicaciones]);
+
+  // Función para cambiar de página
+  const paginate = (event, pageNumber) => {
+    setPagina(pageNumber);
+  };
+  
+  // Función para limpiar filtros
+  const handleClearFilters = () => {
+    setPublicationType([]);
+    setHasDiscount(false);
+    setPrice(10000);
+    setPagina(1); // volvemos a la página 1.
+  };
+
+  const filterProps = {
+    filters: { publicationType, hasDiscount, price },
+    setters: { setPublicationType, setHasDiscount, setPrice },
+    options: { categorias: ["lapiz", "pintura", "oleo", "escultura"] },
+    onClearFilters: handleClearFilters,
+  };
+
+
+   return (
     <ThemeProvider theme={theme}>
-      <Box sx={{
-          display: "flex",
-          gap: 4,
-          px: 6,
-          py: 4,
-          bgcolor: "#fafafa",
-          minHeight: "100vh",
-        }}>
-        {/* FILTROS */}
-        <Box
+      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', alignItems: 'center', justifyContent: 'center', mt: 4 }}>
+        <Paper
+          component="form"
+          onSubmit={(e) => e.preventDefault()} // evitamos submit por defecto
           sx={{
-            width: 250,
-            flexShrink: 0,
-            background: "linear-gradient(to bottom, #ffffff, #f2f3f7)",
-            borderRadius: 3,
-            border: "1px solid #e0e0e0",
-            p: 3,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-            flexDirection: "column",
-            display: "flex",
-            justifyContent: "space-between",
-            height: "fit-content",
-            position: "sticky",
-            top: 50,
+            p: '6px 8px',
+            display: 'flex',
+            alignItems: 'center',
+            width: { xs: '92%', sm: 560 },
+            maxWidth: 800,
+            borderRadius: 6,
+            boxShadow: '0 6px 20px rgba(16,24,40,0.08)',
+            bgcolor: '#ffffff',
+            border: '1px solid rgba(0,0,0,0.06)'
           }}
-          >
-          <Box>
-          <Typography variant="subtitle1" sx={{
-                fontWeight: 700,
-                mb: 2,
-                color: "#333",
-                letterSpacing: "0.5px",
-              }}>
-            Filtros
-          </Typography>
-
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          {/* --- AUTOR --- */}
-            <Autocomplete
-                size="small"
-                multiple
-                limitTags={2}
-                id="autores-autocomplete"
-                options={names}
-                value={personName}
-                onChange={(event, newValue) => setPersonName(newValue)}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Autores"
-                    placeholder="Seleccionar..."
-                    size="small"
-                  />
-                )}
-                sx={{
-                  backgroundColor: "white",
-                  borderRadius: 1,
-                  "& .MuiOutlinedInput-root": { borderRadius: 2 },
-                }}
-              />
-
-              {/* --- TÉCNICA --- */}
-              <Autocomplete
-                size="small"
-                multiple
-                limitTags={2}
-                id="tecnica-autocomplete"
-                options={tecnicas}
-                value={tecnica}
-                onChange={(event, newValue) => setTecnica(newValue)}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Técnica"
-                    placeholder="Seleccionar..."
-                    size="small"
-                  />
-                )}
-                sx={{
-                  backgroundColor: "white",
-                  borderRadius: 1,
-                  "& .MuiOutlinedInput-root": { borderRadius: 2 },
-                }}
-              />
-
-              {/* --- CATEGORÍA --- */}
-              <Autocomplete
-                size="small"
-                multiple
-                limitTags={2}
-                id="categoria-autocomplete"
-                options={categorias}
-                value={categoria}
-                onChange={(event, newValue) => setCategoria(newValue)}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Categoría"
-                    placeholder="Seleccionar..."
-                    size="small"
-                  />
-                )}
-                sx={{
-                  backgroundColor: "white",
-                  borderRadius: 1,
-                  "& .MuiOutlinedInput-root": { borderRadius: 2 },
-                }}
-              />
-
-              {/* --- PRECIO --- */}
-              <Typography variant="body2" sx={{ fontWeight: 600, mt: 2 }}>
-                Precio
-              </Typography>
-              <Slider
-                value={precio}
-                onChange={(e, newValue) => setPrecio(newValue)}
-                valueLabelDisplay="auto"
-                step={50}
-                min={0}
-                max={10000}
-              />
-            </Box>
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', px: 1 }}>
+            <SearchIcon color="action" />
           </Box>
 
-          <Button
-            variant="outlined"
-            color="primary"
-            onClick={handleClearFilters}
-            sx={{ mt: 3, borderRadius: 2, textTransform: "none" }}
-          >
-            Limpiar filtros
-          </Button>
-        </Box>
+          <InputBase
+            sx={{ ml: 1, flex: 1, fontSize: 16 }}
+            placeholder="Buscar producto, artista..."
+            inputProps={{ 'aria-label': 'busca un producto' }}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
 
-        {/* GALERÍA */}
-        <Box 
-              sx={{ 
-                maxWidth: '1200px', // Un límite razonable, puedes ajustarlo
-                mx: 'auto',        // Margen automático en los ejes X para centrarlo
-                px: 2              // Un poco de padding para que no toque los bordes en pantallas chicas
-              }}
+          {/* botón para limpiar texto cuando hay contenido */}
+          {searchTerm ? (
+            <IconButton
+              aria-label="clear"
+              onClick={() => setSearchTerm('')}
+              sx={{ p: 1 }}
             >
-          <Box sx={{ flexGrow: 1 }}>
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          ) : null}
+
+          <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+
+          <IconButton
+            type="button"
+            sx={{ p: '8px 12px', ml: 0.5 }}
+            aria-label="search"
+            onClick={() => {
+              /* mantener la búsqueda reactiva por searchTerm (useEffect). Aquí podemos forzar pagina 1 */
+              setPagina(1);
+            }}
+          >
+            <SearchIcon color="primary" />
+          </IconButton>
+        </Paper>
+      </Box>
+      <Box sx={mainContainerSx}>
+        
+        <FilterPanel {...filterProps} sx={filtersColumnSx} />
+
+        <Box sx={{ flexGrow: 1, width: '100%' }}> 
+          <Box sx={{ maxWidth: '1200px', mx: 'auto', px: 2 }}>
+            
             <Typography variant="h4" sx={{ color: "#222", mb: 3, fontWeight: 600 }}>
               Obras de Arte
             </Typography>
 
-            {/* ✅ Este Box es el contenedor de la grilla. Las propiedades ya están correctas. */}
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
-              {publicacionesActuales.map((value) => (
+              {filteredPublications.map((value) => (
+                console.log("Rendering CardPubli with id:", value.publicationId),
                 <Box
-                  key={value.id}
-                  sx={{
-                    width: { 
-                      xs: '100%', 
-                      sm: 'calc(50% - 12px)', 
-                      md: 'calc(33.333% - 16px)' 
-                    },
-                  }}
+                  key={value.publicationId}
+
+                  sx={{ width: { xs: '100%', sm: 'calc(50% - 12px)', md: 'calc(33.333% - 16px)' } }}
                 >
-                  <CardPubli
-                    id={value.id}
-                    title={value.title}
-                    artist={value.artist}
-                    image={value.image}
+                <CardPubli 
+                    publicationId={value.publicationId}
+                    artist={value.authorName || " Artista Desconocido"}
+                    productName={value.productName || " Sin Título"}
+                    image={value.image || imagen}
                     price={value.price}
+                    discount={value.discount || 0}  
                   />
                 </Box>
               ))}
             </Box>
 
-            {/* ✅ Ponemos la paginación AFUERA de la grilla y la centramos */}
             <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
               <Pagination 
-                count={Math.ceil(filteredPublications.length / publicacionesPorPagina)} 
+                count={totalPages} 
                 page={paginaActual} 
                 variant="outlined" 
                 color="primary" 
-                onChange={(event, page) => paginate(page)} 
+                onChange={paginate} 
               />
             </Box>
           </Box>

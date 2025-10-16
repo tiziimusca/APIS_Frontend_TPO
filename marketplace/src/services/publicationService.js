@@ -21,11 +21,26 @@ export const getPublicationById = (id) => {
 };
 
 // ✅ GET /publications → no requiere JWT
-export const getAllPublications = (page = 0, size = 10) => {
-  return api.get(`/publications?page=${page}&size=${size}`)
+export const getAllPublications = (page, size, filters) => {
+  const params = new URLSearchParams({
+    page: page,
+    size: size,
+  });
+
+   if (filters.publicationType && filters.publicationType.length > 0) {
+    filters.publicationType.forEach(type => params.append('publicationType', type));
+  }
+  if (filters.maxPrice && filters.maxPrice < 10000) { // Solo si el slider se movió 
+    params.append('maxPrice', filters.maxPrice);
+  }
+  if (filters.hasDiscount) {
+    params.append('hasDiscount', filters.hasDiscount);
+  }
+
+  return api.get(`/publications/filters?${params.toString()}`)
     .then(res => res.data)
     .catch(err => {
-      console.error('Error al obtener todas las publicaciones:', err);
+      console.error('Error al obtener publicaciones filtradas:', err);
       throw err;
     });
 };
