@@ -27,7 +27,6 @@ function CardPubli({ publicationId, productName, image, price = 0, artist, disco
     <Card
       sx={{
         width: '100%',
-        height: '100%',
         display: 'flex',
         flexDirection: 'column',
         borderRadius: 3,
@@ -40,7 +39,20 @@ function CardPubli({ publicationId, productName, image, price = 0, artist, disco
       <CardActionArea
         onClick={handleClick}
         aria-label={productName ? `Ver detalles de ${productName}` : 'Ver detalles de publicación'}
-        sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, alignItems: 'stretch', textAlign: 'left', '&:focusVisible': { outline: '3px solid rgba(16, 78, 141, 0.16)', outlineOffset: 2 } }}
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          flexGrow: 1,
+          alignItems: 'stretch',
+          textAlign: 'left',
+          '&:focusVisible': { outline: '3px solid rgba(16, 78, 141, 0.16)', outlineOffset: 2 },
+          // Scale image on hover (parallax-like effect) without affecting layout
+          '&:hover img': {
+            transform: 'scale(1.04)',
+            // will-change can hint the browser for smoother transforms
+            willChange: 'transform',
+          },
+        }}
       >
         <Box sx={{ position: 'relative', width: '100%' }}>
           {/* Badge de descuento */}
@@ -59,37 +71,19 @@ function CardPubli({ publicationId, productName, image, price = 0, artist, disco
             loading="lazy"
             alt={(productName) || 'Imagen de publicación'}
             onError={() => setImgSrc(placeholder)}
-            sx={{ width: '100%', height: { xs: 160, sm: 220, md: 300, lg: 290, xl: 380 }, objectFit: 'cover', objectPosition: 'center' }}
+            sx={{
+              width: '100%',
+              aspectRatio: '4 / 3',
+              objectFit: 'cover',
+              objectPosition: 'center',
+              maxHeight: 340,
+              transition: 'transform 350ms ease',
+            }}
           />
 
-          {/* Overlay con gradiente y título, para dar protagonismo a la imagen */}
-          <Box
-            sx={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 0,
-              zIndex: 3,
-              p: 2,
-              background: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.55) 100%)',
-              display: 'flex',
-              alignItems: 'flex-end',
-            }}
-          >
-            <Tooltip title={(productName) || ''} placement="top">
-              <Typography
-                variant="subtitle1"
-                component="div"
-                sx={{ color: '#fff', fontWeight: 800, fontSize: '0.95rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
-              >
-                {(productName) || 'Sin título'}
-              </Typography>
-            </Tooltip>
-          </Box>
-
         </Box>
-
         <CardContent sx={{ p: 1.5, pt: 2, flexGrow: 0 }}>
+          <Typography gutterBottom variant="subtitle1" sx={{ fontWeight: 700, mb: 0.5 }}>{(productName) || 'Sin título'}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.85rem', mb: 0.5 }}>
             {artist || 'Desconocido'}
           </Typography>
