@@ -30,6 +30,16 @@ export const getAllComments = (page = 0, size = 10) => {
     });
 };
 
+// ✅ GET /comments/user/{userId}
+export const getCommentsByUserId = (userId, page = 0, size = 10) => {
+  return api.get(`/comments/user/${userId}?page=${page}&size=${size}`)
+    .then(res => res.data)
+    .catch(err => {
+      console.error('Error al obtener comentarios del usuario:', err);
+      throw err;
+    });
+};
+
 // ✅ PUT /comments/{id} → requiere JWT
 export const updateComment = (id, commentData) => {
   return api.put(`/comments/${id}`, commentData)
