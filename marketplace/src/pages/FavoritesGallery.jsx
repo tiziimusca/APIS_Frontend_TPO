@@ -114,7 +114,7 @@ const FavoritesGallery = () => {
           </Box>
         ) : error ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-            <Typography color="error">Error al cargar favoritos.</Typography>
+            <Typography color="error">No se encontraron favoritos.</Typography>
           </Box>
         ) : favorites.length === 0 ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
