@@ -29,7 +29,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import AddIcon from '@mui/icons-material/Add';
 import { Link } from 'react-router-dom';
 import theme from '../themes/theme';
-import { getAllAuthors, createAuthor, updateAuthor, deleteAuthor } from '../services/authorService';
+import { getAllAuthors, createAuthor, updateAuthor, deleteAuthor, getAuthorByName, getAuthorsByNationality } from '../services/authorService';
 import { jwtDecode } from 'jwt-decode';
 
 // util simple para normalizar strings
@@ -140,14 +140,17 @@ const AuthorProfile = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [authorToDelete, setAuthorToDelete] = useState(null);
 
+  // nuevo estado para nacionalidades únicas
+  const [nationalities, setNationalities] = useState([]);
+
   const fetchAuthors = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
       const raw = await getAllAuthors(0, PAGE_SIZE);
       const list = raw.content || raw || [];
-      setAllAuthors(list);
-      setAuthors(list);
+      setAllAuthors(Array.isArray(list) ? list : []);
+      setAuthors(Array.isArray(list) ? list : []);
       if (raw.totalPages) setTotalPages(raw.totalPages); else setTotalPages(1);
     } catch (e) {
       console.error(e);
@@ -157,18 +160,63 @@ const AuthorProfile = () => {
     }
   }, []);
 
-  useEffect(() => { fetchAuthors(); }, [fetchAuthors]);
-
-  // Filtrado local (se ejecuta solo sobre allAuthors al cambiar filtros)
   useEffect(() => {
-    const filtered = allAuthors.filter(a => {
-      const nameMatch = !nameFilter || normalize(a.name + ' ' + a.surname).includes(normalize(nameFilter));
-      const nationalityMatch = !nationalityFilter || normalize(a.nationality).includes(normalize(nationalityFilter));
-      return nameMatch && nationalityMatch;
-    });
-    setPage(1);
-    setAuthors(filtered);
-  }, [nameFilter, nationalityFilter, allAuthors]);
+    fetchAuthors();
+  }, [fetchAuthors]);
+
+  useEffect(() => {
+    // Calcular nacionalidades únicas solo a partir de allAuthors iniciales
+    const fetchAllNats = async () => {
+      const raw = await getAllAuthors(0, PAGE_SIZE);
+      const list = raw.content || raw || [];
+      const allNats = (Array.isArray(list) ? list : []).map(a => a.nationality).filter(Boolean);
+      const uniqueNats = Array.from(new Set(allNats)).sort();
+      setNationalities(uniqueNats);
+    };
+    fetchAllNats();
+  }, []);
+
+
+  // Buscar autores en el backend solo al presionar Buscar
+  const handleBuscarAutores = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      let list = [];
+      let totalPages = 1;
+      // Si ambos filtros, primero busca por nombre, luego filtra por nacionalidad en front
+      if (nameFilter.trim() && nationalityFilter.trim()) {
+        const res = await getAuthorByName(nameFilter.trim());
+        let arr = res.content || res || [];
+        if (!Array.isArray(arr)) arr = [arr];
+        list = arr.filter(a => normalize(a.nationality) === normalize(nationalityFilter.trim()));
+      } else if (nameFilter.trim()) {
+        const res = await getAuthorByName(nameFilter.trim());
+        let arr = res.content || res || [];
+        if (!Array.isArray(arr)) arr = [arr];
+        list = arr;
+      } else if (nationalityFilter.trim()) {
+        const res = await getAuthorsByNationality(nationalityFilter.trim());
+        let arr = res.content || res || [];
+        if (!Array.isArray(arr)) arr = [arr];
+        list = arr;
+      } else {
+        const res = await getAllAuthors(0, PAGE_SIZE);
+        let arr = res.content || res || [];
+        if (!Array.isArray(arr)) arr = [arr];
+        list = arr;
+        totalPages = res.totalPages || 1;
+      }
+      setAllAuthors(list);
+      setAuthors(list);
+      setPage(1);
+      setTotalPages(totalPages);
+    } catch (e) {
+      setError('No se pudieron buscar los autores');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handlePageChange = (_evt, value) => { setPage(value); };
 
@@ -288,21 +336,29 @@ const AuthorProfile = () => {
         {/* Filtros */}
         <Paper sx={{ p:2, mb:3, borderRadius:2 }} elevation={1}>
           <Stack direction={{ xs:'column', sm:'row' }} spacing={2}>
-            <TextField
-              label="Nombre / Apellido"
-              value={nameFilter}
-              onChange={(e)=> { setNameFilter(e.target.value); setPage(1); }}
-              size="small"
-              fullWidth
-            />
-            <TextField
-              label="Nacionalidad"
-              value={nationalityFilter}
-              onChange={(e)=> { setNationalityFilter(e.target.value); setPage(1); }}
-              size="small"
-              fullWidth
-            />
-            <Button variant="outlined" onClick={handleResetFilters} disabled={loading}>Limpiar</Button>
+              <TextField
+                label="Nombre / Apellido"
+                value={nameFilter}
+                onChange={(e)=> setNameFilter(e.target.value)}
+                size="small"
+                fullWidth
+              />
+              <TextField
+                select
+                label="Nacionalidad"
+                value={nationalityFilter}
+                onChange={(e)=> setNationalityFilter(e.target.value)}
+                size="small"
+                fullWidth
+                SelectProps={{ native: true }}
+              >
+                <option value="">Todas</option>
+                {nationalities.map(nat => (
+                  <option key={nat} value={nat}>{nat}</option>
+                ))}
+              </TextField>
+              <Button variant="outlined" onClick={handleResetFilters} disabled={loading}>Limpiar</Button>
+              <Button variant="contained" onClick={handleBuscarAutores} disabled={loading}>Buscar</Button>
           </Stack>
         </Paper>
 
@@ -315,8 +371,8 @@ const AuthorProfile = () => {
 
         {!loading && paginatedAuthors.length === 0 && !error && (
           <Paper sx={{ p:4, textAlign:'center', borderRadius:2 }}>
-            <Typography fontWeight={600}>Sin autores</Typography>
-            <Typography variant="body2" color="text.secondary">Prueba ajustar los filtros.</Typography>
+            <Typography fontWeight={600}>No se encontraron autores</Typography>
+            <Typography variant="body2" color="text.secondary">No hay resultados para los filtros aplicados.</Typography>
           </Paper>
         )}
 
