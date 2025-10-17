@@ -19,11 +19,14 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import { getInventoriesByUserId } from "../services/inventoryService";
 import {jwtDecode} from "jwt-decode";
 import { useEffect } from "react";
-import { createProduct } from "../services/productService";
-import { deleteProduct} from "../services/productService";
 import {deleteInventory } from "../services/inventoryService";
 import { createInventory } from "../services/inventoryService";
 import { ThemeProvider, createTheme } from '@mui/material/styles';
+import theme from "../themes/theme";
+import { createProduct, deleteProduct, updateProduct } from "../services/productService";
+import api from "../services/api";
+
+
 
 export default function Inventory() {
 useEffect(() => {
@@ -32,7 +35,7 @@ useEffect(() => {
       const token = localStorage.getItem("token");
       if (!token) return;
 
-      const decoded = jwtDecode(token); // si estás usando Vite + jwt-decode moderna
+      const decoded = jwtDecode(token); 
       const userId = decoded.userId;
       console.log("User ID from token:", userId);
       
@@ -41,19 +44,15 @@ useEffect(() => {
 
       // Mapear a formato tabla
       const mappedProducts = [];
-      inventories.forEach((inventory) => {
-        inventory.products.forEach((product) => {
+        inventories.forEach((inventory) => {
           mappedProducts.push({
-            id: product.productId,
-            image:
-              product.imageUrls && product.imageUrls.length > 0
-                ? product.imageUrls[0]
-                : "https://via.placeholder.com/70",
-            title: product.productName,
-            status: product.pictureState || "Unknown",
+            id: inventory.productId,
+            title: inventory.productName,
+            image: inventory.imageUrls?.[0] || "https://via.placeholder.com/70",
+            status: inventory.pictureState || "Disponible",
           });
         });
-      });
+
 
       setProducts(mappedProducts);
     } catch (error) {
@@ -101,19 +100,33 @@ const [formData, setFormData] = useState({
   setOpen(true);
 };
 
-const handleEdit = (product) => {
-  setEditingProduct(product);
-  setFormData({
-    productName: product.title || product.productName,
-    description: product.description || "",
-    cathegory: product.cathegory || "",
-    authorName: product.authorName || "",
-    creationDate: product.creationDate || "",
-    technic: product.technic || "",
-    pictureState: product.status || product.pictureState || "",
-    imageUrls: product.imageUrls || [""],
-  });
+// 🟦 Al presionar "editar"
+const handleEdit = async (product) => {
+  try {
+    const response = await api.get(`/products/${product.id}`);
+    const fullProduct = response.data;
+
+    setEditingProduct(fullProduct);
+    setFormData({
+      productName: fullProduct.productName || "",
+      description: fullProduct.description || "",
+      cathegory: fullProduct.cathegory || "",
+      authorName: fullProduct.authorName || "",
+      creationDate: fullProduct.creationDate
+        ? new Date(fullProduct.creationDate).toISOString().split("T")[0]
+        : "",
+      technic: fullProduct.technic || "",
+      pictureState: fullProduct.pictureState || "",
+      imageUrls: fullProduct.imageUrls || [""],
+    });
+
+    setOpen(true);
+  } catch (error) {
+    console.error("Error al obtener producto:", error);
+  }
 };
+
+
 
 const handleChange = (e, index = 0) => {
   if (e.target.name === "imageUrls") {
@@ -125,92 +138,105 @@ const handleChange = (e, index = 0) => {
   }
 };
 
+// 🟨 Guardar (tanto edición como creación)
 const handleSave = async () => {
   try {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("Token not found");
+    const token = localStorage.getItem("token");
+    if (!token) throw new Error("Token not found");
 
-      const decoded = jwtDecode(token); // si estás usando Vite + jwt-decode moderna
-      const userId = decoded.userId;
-      console.log("User ID from token:", userId);
-      
+    const decoded = jwtDecode(token);
+    const userId = decoded.userId;
+
     if (editingProduct) {
-        setProducts(
-          products.map((p) =>
-            p.id === editingProduct.id
-              ? {
-                  ...p,
-                  title: formData.productName,
-                  description: formData.description,
-                  cathegory: formData.cathegory,
-                  authorName: formData.authorName,
-                  creationDate: formData.creationDate,
-                  technic: formData.technic,
-                  status: formData.pictureState,
-                  image: formData.imageUrls[0] || "https://via.placeholder.com/70",
-                  imageUrls: formData.imageUrls,
-                }
-              : p
-          )
-        );
-      } else {
-        // 🚀 Crear el producto en el backend
-        const productDTO = {
-          productName: formData.productName,
-          description: formData.description,
-          cathegory: formData.cathegory,
-          authorId: formData.authorId, // asegurate que exista este valor en tu form
-          creationDate: formData.creationDate,
-          technic: formData.technic,
-          pictureState: formData.pictureState,
-          imageIds: formData.imageIds || [], // IDs de imágenes si existen
-        };
+      // ✏️ Actualizar producto existente
+      const updatedData = {
+        productName: formData.productName,
+        description: formData.description,
+        cathegory: formData.cathegory,
+        authorId: formData.authorId,
+        creationDate: formData.creationDate,
+        technic: formData.technic,
+        pictureState: formData.pictureState,
+        imageUrls: formData.imageUrls,
+      };
 
-        const newProduct = await createProduct(productDTO);
 
-        // 🚀 Crear el inventario asociado al producto
-        const inventoryDTO = {
-          userId,
-          productId: newProduct.id,
-          stock: formData.stock || 0,
-        };
+      const updatedProduct = await updateProduct(editingProduct.id, updatedData);
 
-        await createInventory(inventoryDTO);
+      // Actualizar en el estado local
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === editingProduct.id
+            ? {
+                ...p,
+                title: updatedProduct.productName,
+                description: updatedProduct.description,
+                cathegory: updatedProduct.cathegory,
+                authorName: updatedProduct.authorName || formData.authorName,
+                creationDate: updatedProduct.creationDate,
+                technic: updatedProduct.technic,
+                status: updatedProduct.pictureState,
+                image: updatedProduct.imageUrls?.[0] || "https://via.placeholder.com/70",
+                imageUrls: updatedProduct.imageUrls || [],
+              }
+            : p
+        )
+      );
+    } else {
+      // 🆕 Crear producto nuevo
+      const productDTO = {
+        productName: formData.productName,
+        description: formData.description,
+        cathegory: formData.cathegory,
+        authorId: formData.authorId,
+        creationDate: formData.creationDate,
+        technic: formData.technic,
+        pictureState: formData.pictureState,
+        imageUrls: formData.imageUrls,
+      };
 
-        // ✅ Actualizar el estado local con el nuevo producto
-        setProducts([
-          ...products,
-          {
-            id: newProduct.id,
-            title: newProduct.productName,
-            description: newProduct.description,
-            cathegory: newProduct.cathegory,
-            authorName: formData.authorName,
-            creationDate: newProduct.creationDate,
-            technic: newProduct.technic,
-            status: newProduct.pictureState,
-            image: formData.imageUrls?.[0] || "https://via.placeholder.com/70",
-            imageUrls: formData.imageUrls || [],
-          },
-        ]);
-      }
+      const newProduct = await createProduct(productDTO);
 
-      setOpen(false);
-    } catch (error) {
+      const inventoryDTO = {
+        userId,
+        productId: newProduct.id,
+        stock: formData.stock || 0,
+      };
+
+      await createInventory(inventoryDTO);
+
+      setProducts((prev) => [
+        ...prev,
+        {
+          id: newProduct.id,
+          title: newProduct.productName,
+          description: newProduct.description,
+          cathegory: newProduct.cathegory,
+          authorName: formData.authorName,
+          creationDate: newProduct.creationDate,
+          technic: newProduct.technic,
+          status: newProduct.pictureState,
+          image: formData.imageUrls?.[0] || "https://via.placeholder.com/70",
+          imageUrls: formData.imageUrls || [],
+        },
+      ]);
+    }
+
+    setOpen(false);
+    setEditingProduct(null);
+  } catch (error) {
     console.error("Error al guardar producto o inventario:", error);
   }
 };
+
+
 const handleDelete = async (id) => {
+  if (!window.confirm("¿Seguro que deseas eliminar este producto?")) return;
+
   try {
-    // 1️⃣ Intentar eliminar el inventario asociado
     await deleteInventory(id);
-
-    // 2️⃣ Luego eliminar el producto
     await deleteProduct(id);
-
-    // 3️⃣ Actualizar el estado local
-    setProducts(products.filter((p) => p.id !== id));
-
+    setProducts((prev) => prev.filter((p) => p.id !== id));
     console.log(`Producto e inventario con ID ${id} eliminados correctamente`);
   } catch (error) {
     console.error("Error al eliminar producto o inventario:", error);
@@ -342,63 +368,42 @@ const handleClose = () => {
         </DialogTitle>
         <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
       <TextField
-        name="productName"
-        label="Nombre del producto"
-        value={formData.productName}
-        onChange={handleChange}
-        fullWidth
-      />
-      <TextField
-        name="description"
-        label="Descripción"
-        value={formData.description}
-        onChange={handleChange}
-        fullWidth
-      />
-      <TextField
-        name="cathegory"
-        label="Categoría"
-        value={formData.cathegory}
-        onChange={handleChange}
-        fullWidth
-      />
-      <TextField
-        name="authorName"
-        label="Autor"
-        value={formData.authorName}
-        onChange={handleChange}
-        fullWidth
-      />
-      <TextField
-        name="creationDate"
-        label="Fecha de creación"
-        type="date"
-        value={formData.creationDate}
-        onChange={handleChange}
-        fullWidth
-        InputLabelProps={{ shrink: true }}
-      />
-      <TextField
-        name="technic"
-        label="Técnica"
-        value={formData.technic}
-        onChange={handleChange}
-        fullWidth
-      />
-      <TextField
-        name="pictureState"
-        label="Estado"
-        value={formData.pictureState}
-        onChange={handleChange}
-        fullWidth
-      />
-      <TextField
-        name="imageUrls"
-        label="URL de la imagen principal"
-        value={formData.imageUrls[0]}
-        onChange={(e) => handleChange(e, 0)}
-        fullWidth
-      />
+  label="Nombre del producto"
+  value={formData.productName}
+  onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
+/>
+
+    <TextField
+      label="Descripción"
+      value={formData.description}
+      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+    />
+
+    <TextField
+      label="Categoría"
+      value={formData.cathegory}
+      onChange={(e) => setFormData({ ...formData, cathegory: e.target.value })}
+    />
+
+    <TextField
+      label="Autor"
+      value={formData.authorName}
+      onChange={(e) => setFormData({ ...formData, authorName: e.target.value })}
+    />
+
+    <TextField
+      label="Fecha de creación"
+      type="date"
+      value={formData.creationDate}
+      onChange={(e) => setFormData({ ...formData, creationDate: e.target.value })}
+    />
+
+    <TextField
+      label="Técnica"
+      value={formData.technic}
+      onChange={(e) => setFormData({ ...formData, technic: e.target.value })}
+    />
+
       {/* Podés agregar más inputs para otras URLs si querés */}
     </DialogContent>
     <DialogActions>

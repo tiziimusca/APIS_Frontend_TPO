@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Paper,
   Box,
@@ -15,20 +15,56 @@ import {
 import { DataGrid } from "@mui/x-data-grid";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
+import { getPurchasesByUserId } from "../services/purchaseService";
+import {jwtDecode} from "jwt-decode";
 
 export default function Record() {
-  const [purchases, setPurchases] = useState([
-    {id: 1, image: "url", productName: "Product A", date: "2023-10-01", price: "100", paymentMethod: "Credit Card", type: "Venta"},
-    {id: 2, image: "url", productName: "Product B", date: "2023-10-02", price: "150", paymentMethod: "PayPal", type: "Compra"},
-    {id: 3, image: "url", productName: "Product C", date: "2023-10-03", price: "200", paymentMethod: "Debit Card", type: "Venta"},
-    {id: 4, image: "url", productName: "Product D", date: "2023-10-04", price: "250", paymentMethod: "Credit Card", type: "Compra"},
-    {id: 5, image: "url", productName: "Product E", date: "2023-10-05", price: "300", paymentMethod: "PayPal", type: "Venta"},
-    {id: 6, image: "url", productName: "Product F", date: "2023-10-06", price: "350", paymentMethod: "Debit Card", type: "Compra"},
-    {id: 7, image: "url", productName: "Product G", date: "2023-10-07", price: "400", paymentMethod: "Credit Card", type: "Venta"},
-    {id: 8, image: "url", productName: "Product H", date: "2023-10-08", price: "450", paymentMethod: "PayPal", type: "Compra"},
-    {id: 9, image: "url", productName: "Product I", date: "2023-10-09", price: "500", paymentMethod: "Debit Card", type: "Venta"},
-    {id: 10, image: "url", productName: "Product J", date: "2023-10-10", price: "550", paymentMethod: "Credit Card", type: "Compra"},
-]);
+  useEffect(() => {
+    const loadPurchases = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+
+        const decoded = jwtDecode(token); // si estás usando Vite + jwt-decode moderna
+        const userId = decoded.userId;
+        console.log("User ID from token:", userId);
+
+          const purchases = (await getPurchasesByUserId(userId)) || [];
+    console.log("🔍 Purchases recibidas:", purchases);
+
+    const mappedProducts = [];
+
+    purchases.forEach((purchase) => {
+      (purchase.purchaseDetails || []).forEach((detail) => {
+        const publication = detail.publication;
+        const product = publication?.product;
+
+        mappedProducts.push({
+          id: product?.productId || detail.purchaseDetailId,
+          image: product?.imageUrls?.[0] || "https://via.placeholder.com/150",
+          productName: product?.productName || publication?.productName || "Sin título",
+          authorName: product?.authorName || publication?.authorName || "Desconocido",
+          date: purchase.date,
+          price: detail.unitPrice || purchase.totalAmount,
+          paymentMethod: purchase.paymentMethod,
+          publicationType: publication?.publicationType || detail.publicationType,
+          amount: detail.amount,
+        });
+      });
+    });
+
+    setPurchases(mappedProducts);
+  } catch (error) {
+    console.error("Error loading purchases:", error);
+  }
+};
+
+    loadPurchases();
+  }, []);
+
+    const [purchases, setPurchases] = useState([]);
+
+
     const [open, setOpen] = useState(false);
     const columns = [
     {
@@ -54,7 +90,6 @@ export default function Record() {
       renderCell: (params) => `$${params.value}`,
     },
     { field: "paymentMethod", headerName: "Método de Pago", flex: 1.2, minWidth: 150 },
-    { field: "type", headerName: "Tipo", flex: 0.8, minWidth: 100 },
   ];
 
 
@@ -63,7 +98,7 @@ export default function Record() {
       <Paper sx={{ height: "80vh", width: "90%", m: "auto", mt: 4, p: 2 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
               <Typography variant="h5" color="primary">
-                  <u>Historial de Operaciones</u>
+                  <u>Historial de Compras</u>
               </Typography>
           </Box>
         <DataGrid
