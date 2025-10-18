@@ -82,7 +82,7 @@ export default function Record() {
 
   return (
     <ThemeProvider theme={theme}>
-      <Paper sx={{ height: "80vh", width: "90%", m: "auto", mt: 4, p: 2 }}>
+      <Paper sx={{ width: "90%", m: "auto", mt: 4, p: 4, mb: 10  }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
               <Typography variant="h5" color="primary">
                   <u>Historial de Compras</u>
@@ -97,6 +97,8 @@ export default function Record() {
             borderTopLeftRadius: "12px",
             borderTopRightRadius: "12px",
             overflow: "hidden",
+            mb: 2,
+            height: 475,
             "& .MuiDataGrid-cell": {
               justifyContent: "center",
               alignItems: "center",
