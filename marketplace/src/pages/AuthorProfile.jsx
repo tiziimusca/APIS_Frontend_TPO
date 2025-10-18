@@ -94,7 +94,7 @@ const AuthorCard = ({ author, onEdit, canEdit, canDelete, onDelete }) => (
                 primary={`${index + 1}. ${title}`}
                 secondary={
                   <Link to={`/search?query=${encodeURIComponent(title)}`}>
-                    Ver publicación
+                    Ver producto
                   </Link>
                 }
               />
