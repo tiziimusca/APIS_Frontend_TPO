@@ -22,16 +22,45 @@ export const getPublicationById = (id) => {
 
 // ✅ GET /publications → no requiere JWT
 export const getAllPublications = (page, size, filters) => {
+  // Si hay filtro de precio, usar el endpoint price-range
+  if ((filters.minPrice !== undefined && filters.minPrice > 0) || 
+      (filters.maxPrice && filters.maxPrice < 10000)) {
+    const minPrice = filters.minPrice || 0;
+    const maxPrice = filters.maxPrice || 10000;
+    return getPublicationsByPriceRange(minPrice, maxPrice)
+      .then(res => {
+        // Aplicar filtros adicionales en el cliente si es necesario
+        let filteredData = res;
+        if (filters.publicationType && filters.publicationType.length > 0) {
+          filteredData = filteredData.filter(pub => 
+            filters.publicationType.includes(pub.publicationType)
+          );
+        }
+        if (filters.hasDiscount) {
+          filteredData = filteredData.filter(pub => pub.discount > 0);
+        }
+        // Simular paginación
+        const startIndex = page * size;
+        const endIndex = startIndex + size;
+        const paginatedData = filteredData.slice(startIndex, endIndex);
+        return {
+          content: paginatedData,
+          totalPages: Math.ceil(filteredData.length / size),
+          totalElements: filteredData.length,
+          number: page,
+          size: size,
+        };
+      });
+  }
+
+  // Si no hay filtro de precio, usar el endpoint de filtros normal
   const params = new URLSearchParams({
     page: page,
     size: size,
   });
 
-   if (filters.publicationType && filters.publicationType.length > 0) {
+  if (filters.publicationType && filters.publicationType.length > 0) {
     filters.publicationType.forEach(type => params.append('publicationType', type));
-  }
-  if (filters.maxPrice && filters.maxPrice < 10000) { // Solo si el slider se movió 
-    params.append('maxPrice', filters.maxPrice);
   }
   if (filters.hasDiscount) {
     params.append('hasDiscount', filters.hasDiscount);

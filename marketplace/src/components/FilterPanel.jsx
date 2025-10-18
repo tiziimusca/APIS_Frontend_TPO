@@ -36,22 +36,45 @@ export default function FilterPanel({
             size="small"
             multiple
             limitTags={2}
-            id="categoria-autocomplete"
+            id="tipo-publicacion-autocomplete"
             options={options.categorias || []} // Aseguramos que sea un array
             value={filters.publicationType}
             onChange={(event, newValue) => setters.setPublicationType(newValue)}
-            renderInput={(params) => <TextField {...params} label="Categoría" />}
+            renderInput={(params) => <TextField {...params} label="Tipo de Publicación" />}
             sx={autocompleteSx}
           />
 
-          {/* ✅ Filtro para PRECIO MÁXIMO (usa el estado 'price') */}
+          {/* ✅ Filtro para RANGO DE PRECIO */}
           <Box>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              Precio Máximo
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+              Rango de Precio
             </Typography>
+            <Box sx={{ display: "flex", gap: 1, mb: 1 }}>
+              <TextField
+                size="small"
+                type="number"
+                label="Mínimo"
+                value={filters.minPrice}
+                onChange={(e) => setters.setMinPrice(Number(e.target.value))}
+                inputProps={{ min: 0 }}
+                sx={autocompleteSx}
+              />
+              <TextField
+                size="small"
+                type="number"
+                label="Máximo"
+                value={filters.price}
+                onChange={(e) => setters.setPrice(Number(e.target.value))}
+                inputProps={{ min: 0 }}
+                sx={autocompleteSx}
+              />
+            </Box>
             <Slider
-              value={filters.price}
-              onChange={(event, newValue) => setters.setPrice(newValue)}
+              value={[filters.minPrice, filters.price]}
+              onChange={(event, newValue) => {
+                setters.setMinPrice(newValue[0]);
+                setters.setPrice(newValue[1]);
+              }}
               valueLabelDisplay="auto"
               step={500}
               min={0}

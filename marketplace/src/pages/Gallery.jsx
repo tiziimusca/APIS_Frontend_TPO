@@ -108,9 +108,29 @@ const Gallery = () => {
         res = await getAllProducts(page, pageSize);
       }
 
-      const list = res?.content || res || [];
-      setProducts(list);
-      setTotalPages(res?.totalPages || Math.ceil(list.length / pageSize));
+      const list = res?.content ?? res ?? [];
+
+      // Si la respuesta es paginada desde el backend (content presente), usamos esos datos directamente
+      if (Array.isArray(res?.content)) {
+        setProducts(list);
+        setTotalPages(res?.totalPages ?? 1);
+      } else {
+        // Si la respuesta es un arreglo sin paginar, paginamos en el cliente
+        const total = Array.isArray(list) ? list.length : 0;
+        const totalPagesLocal = Math.max(1, Math.ceil(total / pageSize));
+
+        // Si la página actual se sale del rango (por cambio de filtro), volvemos a la primera
+        const safePage = page >= totalPagesLocal ? 0 : page;
+        if (safePage !== page) {
+          setPage(0);
+        }
+
+        const start = safePage * pageSize;
+        const end = start + pageSize;
+        const pageItems = Array.isArray(list) ? list.slice(start, end) : [];
+        setProducts(pageItems);
+        setTotalPages(totalPagesLocal);
+      }
     } catch (err) {
       console.error(err);
       setError('No se pudieron cargar los productos');

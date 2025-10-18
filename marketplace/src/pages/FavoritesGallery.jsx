@@ -10,9 +10,8 @@ import {
   useTheme,
   useMediaQuery,
   Stack,
+  Pagination,
 } from '@mui/material';
-import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
-import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import { useNavigate } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
@@ -21,7 +20,7 @@ import { getFavouritesByUserId } from '../services/favouriteService';
 import { jwtDecode } from 'jwt-decode';
 import CardPubli from '../components/CardPubli';
 import { deleteFavourite } from '../services/favouriteService';
-import imagen from '../assets/imagen.jpg';
+// Imagen no utilizada eliminada
 
 const FavoritesGallery = () => {
   const [favorites, setFavorites] = useState([]);
@@ -134,10 +133,10 @@ const FavoritesGallery = () => {
                     <Box sx={{ position: 'relative', width: '100%', maxWidth: 360 }}>
                       <CardPubli
                         publicationId={art.publicationId}
-                        productName={art.publicationType}
-                        image={art.image}
+                        productName={art.productName}
+                        image={art.publicationPicture || art.image || 'https://via.placeholder.com/400x300?text=Sin+Imagen'}
                         price={art.price}
-                        artist={art.userName}
+                        artist={art.authorName}
                       />
 
                         <IconButton
@@ -153,30 +152,17 @@ const FavoritesGallery = () => {
                 );
               })}
             </Grid>
-            {/* Pagination controls */}
-            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 2, mt: 1 }}>
-              <IconButton onClick={goPrev} disabled={currentPage === 1} aria-label="Anterior">
-                <ArrowBackIosNewIcon />
-              </IconButton>
-
-              <Stack direction="row" spacing={1}>
-                {Array.from({ length: totalPages }).map((_, i) => (
-                  <Button
-                    key={i}
-                    size="small"
-                    variant={currentPage === i + 1 ? 'contained' : 'text'}
-                    onClick={() => goTo(i + 1)}
-                    sx={{ minWidth: 32, px: 1 }}
-                  >
-                    {i + 1}
-                  </Button>
-                ))}
-              </Stack>
-
-                <IconButton onClick={goNext} disabled={currentPage === totalPages} aria-label="Siguiente">
-                  <ArrowForwardIosIcon />
-                </IconButton>
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
+                <Pagination
+                  count={totalPages}
+                  page={currentPage}
+                  onChange={(e, value) => setCurrentPage(value)}
+                  color="primary"
+                />
               </Box>
+            )}
               </>
           )}
       </Box>

@@ -4,6 +4,7 @@ import { useAuth } from "../contexts/AuthContext"
 import { useCart } from "../contexts/CartContext"
 import { AppBar, Toolbar, Typography, Button, Badge, Box, Container, Menu, MenuItem } from "@mui/material"
 import { ShoppingCart as ShoppingCartIcon, Person as PersonIcon } from "@mui/icons-material"
+import { jwtDecode } from "jwt-decode"
 import logo from "../assets/logo.png"
 
 export default function Navbar() {
@@ -12,6 +13,23 @@ export default function Navbar() {
 
   const [anchorEl, setAnchorEl] = useState(null)
   const open = Boolean(anchorEl)
+
+  // Decodificar el JWT para obtener el rol y la imagen
+  const getUserData = () => {
+    if (!user?.access_token) return { role: null, profilePhoto: null }
+    try {
+      const payload = jwtDecode(user.access_token)
+      return {
+        role: payload.role || null,
+        profilePhoto: user.image || null
+      }
+    } catch (error) {
+      console.error('Error al decodificar token:', error)
+      return { role: null, profilePhoto: null }
+    }
+  }
+
+  const { role: userRole, profilePhoto } = getUserData()
 
   const handleProfileClick = (event) => {
     setAnchorEl(event.currentTarget)
@@ -75,17 +93,30 @@ export default function Navbar() {
             <Button component={RouterLink} to="/gallery" color="inherit" sx={{ fontWeight: 500 }}>
               Gallery
             </Button>
-            {isAuthenticated && (
+            {/* Opciones según rol */}
+            {(!isAuthenticated || userRole === 'CRITIC') && (
+              <Button component={RouterLink} to="/authors" color="inherit" sx={{ fontWeight: 500 }}>
+                Autores
+              </Button>
+            )}
+            {isAuthenticated && userRole === 'USER' && (
               <>
+                <Button component={RouterLink} to="/authors" color="inherit" sx={{ fontWeight: 500 }}>
+                  Autores
+                </Button>
                 <Button component={RouterLink} to="/favorites" color="inherit" sx={{ fontWeight: 500 }}>
                   Favoritos
-                </Button>
-                <Button component={RouterLink} to="/inventory" color="inherit" sx={{ fontWeight: 500 }}>
-                  Inventario
                 </Button>
                 <Button component={RouterLink} to="/record" color="inherit" sx={{ fontWeight: 500 }}>
                   Historial
                 </Button>
+                <Button component={RouterLink} to="/inventory" color="inherit" sx={{ fontWeight: 500 }}>
+                  Inventario
+                </Button>
+              </>
+            )}
+            {isAuthenticated && userRole === 'ADMIN' && (
+              <>
                 <Button component={RouterLink} to="/authors" color="inherit" sx={{ fontWeight: 500 }}>
                   Autores
                 </Button>
@@ -100,16 +131,18 @@ export default function Navbar() {
           <Box sx={{ display: 'flex', alignItems: 'center', flex: '0 0 auto', gap: 2 }}>
             {isAuthenticated ? (
               <>
-                <Button
-                  component={RouterLink}
-                  to="/cart"
-                  color="inherit"
-                  sx={{ minWidth: 0, p: 1 }}
-                >
-                  <Badge badgeContent={cart?.itemCount || 0} color="primary">
-                    <ShoppingCartIcon />
-                  </Badge>
-                </Button>
+                {userRole === 'USER' && (
+                  <Button
+                    component={RouterLink}
+                    to="/cart"
+                    color="inherit"
+                    sx={{ minWidth: 0, p: 1 }}
+                  >
+                    <Badge badgeContent={cart?.itemCount || 0} color="primary">
+                      <ShoppingCartIcon />
+                    </Badge>
+                  </Button>
+                )}
                 <Button
                   color="inherit"
                   sx={{ minWidth: 0, p: 0, borderRadius: '50%' }}
@@ -117,7 +150,7 @@ export default function Navbar() {
                 >
                   <Box
                     component="img"
-                    src={logo}
+                    src={profilePhoto}
                     alt="profile"
                     sx={{ 
                       width: 36, 
@@ -136,9 +169,11 @@ export default function Navbar() {
                   anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
                   transformOrigin={{ vertical: 'top', horizontal: 'right' }}
                 >
-                  <MenuItem component={RouterLink} to="/profile" onClick={handleMenuClose}>
-                    Mi perfil
-                  </MenuItem>
+                  {userRole === 'USER' && (
+                    <MenuItem component={RouterLink} to="/profile" onClick={handleMenuClose}>
+                      Mi perfil
+                    </MenuItem>
+                  )}
                   <MenuItem onClick={handleLogout}>Logout</MenuItem>
                 </Menu>
               </>

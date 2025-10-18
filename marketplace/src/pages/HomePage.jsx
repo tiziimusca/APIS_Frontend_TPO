@@ -1,8 +1,6 @@
 import { Box, Typography, Slider, Button } from "@mui/material";
 import { useEffect, useState } from "react";
 import CardPubli from "../components/CardPubli";
-import imagen from "../assets/imagen.jpg";
-import imagen2 from "../assets/imagen2.jpg";
 import { ThemeProvider } from '@mui/material/styles';
 import { Autocomplete, TextField } from "@mui/material";
 import Pagination from '@mui/material/Pagination';
@@ -24,7 +22,6 @@ const mainContainerSx = {
   gap: 4,
   px: 6,
   py: 4,
-  minHeight: "100vh",
   pb: 6, // Espacio para el footer
 };
 
@@ -40,9 +37,11 @@ const filtersColumnSx = {
   flexDirection: "column",
   justifyContent: "space-between",
   height: "fit-content",
+  maxHeight: "calc(100vh - 120px)", // Limitar altura máxima
+  overflowY: "auto", // Scroll interno si es necesario
   position: "sticky",
-  top: '20vh',
-  
+  top: 100, // Mantener fijo con margen desde arriba
+  alignSelf: "flex-start", // Alinear al inicio
 };
 
 const autocompleteSx = {
@@ -61,6 +60,7 @@ export default function HomePage() {
   const [publicationType, setPublicationType] = useState([]);
   const [hasDiscount, setHasDiscount] = useState(false);
   const [price, setPrice] = useState(10000);
+  const [minPrice, setMinPrice] = useState(0);
 
   const [paginaActual, setPagina] = useState(1);
   const publicacionesPorPagina = 6;
@@ -72,6 +72,7 @@ useEffect(() => {
         publicationType: publicationType,
         hasDiscount: hasDiscount,
         maxPrice: price,
+        minPrice: minPrice,
       };
       const pageIndex = paginaActual - 1;
 
@@ -89,7 +90,7 @@ useEffect(() => {
   };
 
   loadPublications();
-}, [paginaActual, publicationType, hasDiscount, price]);
+}, [paginaActual, publicationType, hasDiscount, price, minPrice]);
 
 useEffect(() => {
   let result = publicaciones; 
@@ -113,13 +114,14 @@ useEffect(() => {
     setPublicationType([]);
     setHasDiscount(false);
     setPrice(10000);
+    setMinPrice(0);
     setPagina(1); // volvemos a la página 1.
   };
 
   const filterProps = {
-    filters: { publicationType, hasDiscount, price },
-    setters: { setPublicationType, setHasDiscount, setPrice },
-    options: { categorias: ["lapiz", "pintura", "oleo", "escultura"] },
+    filters: { publicationType, hasDiscount, price, minPrice },
+    setters: { setPublicationType, setHasDiscount, setPrice, setMinPrice },
+    options: { categorias: ["listing", "auction", "rental"] },
     onClearFilters: handleClearFilters,
   };
 
@@ -201,9 +203,9 @@ useEffect(() => {
                 >
                 <CardPubli 
                     publicationId={value.publicationId}
-                    artist={value.authorName || " Artista Desconocido"}
-                    productName={value.productName || " Sin Título"}
-                    image={value.image || imagen}
+                    artist={value.authorName || "Artista Desconocido"}
+                    productName={value.productName || "Sin Título"}
+                    image={value.productPicture || 'https://via.placeholder.com/400x300?text=Sin+Imagen'}
                     price={value.price}
                     discount={value.discount || 0}  
                   />

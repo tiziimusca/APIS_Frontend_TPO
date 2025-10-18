@@ -47,20 +47,6 @@ export default function Footer() {
 
           <Grid item xs={12} sm={6} md={3}>
             <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-              Cuenta
-            </Typography>
-            <Box display="flex" flexDirection="column" gap={1}>
-              <Link component={RouterLink} to="/profile" color="text.secondary" underline="hover">
-                Mi Perfil
-              </Link>
-              <Link component={RouterLink} to="/cart" color="text.secondary" underline="hover">
-                Carrito
-              </Link>
-            </Box>
-          </Grid>
-
-          <Grid item xs={12} sm={6} md={3}>
-            <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
               Soporte
             </Typography>
             <Box display="flex" flexDirection="column" gap={1}>

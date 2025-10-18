@@ -29,6 +29,15 @@ export default function Suport() {
 	const [query, setQuery] = useState('');
 	const [category, setCategory] = useState('');
 
+	// Configuración de contacto
+	const supportEmail = 'soporte@artmarket.com';
+	const whatsappNumber = '5491166262402'; // Formato internacional sin + ni espacios
+	const whatsappMessage = 'Hola, necesito ayuda con ArtMarket';
+
+	// Enlaces (sin usar window.*)
+	const mailtoHref = `mailto:${supportEmail}?subject=${encodeURIComponent('Consulta desde Centro de Ayuda')}`;
+	const whatsappHref = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
+
 	const faqs = useMemo(() => ([
 		{ id: 1, q: '¿Cómo creo una cuenta?', a: 'Dirígete a Registro y completa el formulario con tus datos. Recibirás un correo de verificación.', cat: 'Cuenta' },
 		{ id: 2, q: 'Olvidé mi contraseña, ¿qué hago?', a: 'Usa la opción "Olvidé mi contraseña" en la pantalla de login para recibir un enlace de restablecimiento.', cat: 'Cuenta' },
@@ -121,13 +130,40 @@ export default function Suport() {
 				<Paper sx={{ p: 3, mt: 6, maxWidth: 400, mx: 'auto', textAlign: 'center' }} elevation={3}>
 					<Typography variant="h6" fontWeight={600} gutterBottom>Contacto rápido</Typography>
 					<Stack spacing={2}>
-						<Button startIcon={<EmailIcon />} variant="contained" fullWidth>Enviar correo</Button>
-						<Button startIcon={<ChatIcon />} variant="outlined" fullWidth>Abrir chat</Button>
-						<Button startIcon={<BugReportIcon />} variant="text" fullWidth>Reportar problema</Button>
+						<Button 
+							startIcon={<EmailIcon />} 
+							variant="contained" 
+							fullWidth
+							component="a"
+							href={mailtoHref}
+						>
+							Enviar correo
+						</Button>
+						<Button 
+							startIcon={<ChatIcon />} 
+							variant="outlined" 
+							fullWidth
+							component="a"
+							href={whatsappHref}
+							target="_blank"
+							rel="noopener noreferrer"
+							sx={{ 
+								'&:hover': { 
+									backgroundColor: '#25D366', 
+									color: 'white',
+									borderColor: '#25D366'
+								} 
+							}}
+						>
+							Abrir WhatsApp
+						</Button>
 					</Stack>
 					<Divider sx={{ my: 2 }} />
 					<Typography variant="body2" color="text.secondary">
 						Tiempo de respuesta estimado: 24h hábiles.
+					</Typography>
+					<Typography variant="caption" color="text.disabled" display="block" mt={1}>
+						Email: {supportEmail}
 					</Typography>
 				</Paper>
 			</Box>
