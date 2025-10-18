@@ -119,3 +119,12 @@ export const getProductsByPictureState = (pictureState) => {
       throw err;
     });
 };
+
+export const patchProduct = (id, productData) => {
+  return api.patch(`/products/${id}`, productData)
+    .then(res => res.data)
+    .catch(err => {
+      console.error('Error al actualizar producto:', err);
+      throw err;
+    });
+};

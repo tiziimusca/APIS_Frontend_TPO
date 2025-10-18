@@ -15,51 +15,42 @@ import {
 import { DataGrid } from "@mui/x-data-grid";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
-import { getPurchasesByUserId } from "../services/purchaseService";
+import { getPurchaseDetailsByUserId } from "../services/purchaseDetailService";
 import {jwtDecode} from "jwt-decode";
 
 export default function Record() {
   useEffect(() => {
-    const loadPurchases = async () => {
+    const loadPurchaseDetails = async () => {
       try {
         const token = localStorage.getItem("token");
         if (!token) return;
 
-        const decoded = jwtDecode(token); // si estás usando Vite + jwt-decode moderna
+        const decoded = jwtDecode(token);
         const userId = decoded.userId;
         console.log("User ID from token:", userId);
 
-          const purchases = (await getPurchasesByUserId(userId)) || [];
-    console.log("🔍 Purchases recibidas:", purchases);
+        // Llama al nuevo endpoint paginado
+        const response = await getPurchaseDetailsByUserId(userId, 0, 10);
+        const details = response.content || [];
+        console.log("🔍 PurchaseDetails recibidas:", details);
 
-    const mappedProducts = [];
-
-    purchases.forEach((purchase) => {
-      (purchase.purchaseDetails || []).forEach((detail) => {
-        const publication = detail.publication;
-        const product = publication?.product;
-
-        mappedProducts.push({
-          id: product?.productId || detail.purchaseDetailId,
-          image: product?.imageUrls?.[0] || "https://via.placeholder.com/150",
-          productName: product?.productName || publication?.productName || "Sin título",
-          authorName: product?.authorName || publication?.authorName || "Desconocido",
-          date: purchase.date,
-          price: detail.unitPrice || purchase.totalAmount,
-          paymentMethod: purchase.paymentMethod,
-          publicationType: publication?.publicationType || detail.publicationType,
+        // Mapea los datos directamente
+        const mappedDetails = details.map(detail => ({
+          id: detail.purchaseDetailId,
+          productName: detail.productName,
+          productDescription: detail.productDescription,
+          date: detail.purchaseDate,
+          totalPrice: detail.totalPrice,
+          paymentMethod: detail.paidWith,
+          publicationType: detail.publicationType,
           amount: detail.amount,
-        });
-      });
-    });
-
-    setPurchases(mappedProducts);
-  } catch (error) {
-    console.error("Error loading purchases:", error);
-  }
-};
-
-    loadPurchases();
+        }));
+        setPurchases(mappedDetails);
+      } catch (error) {
+        console.error("Error loading purchase details:", error);
+      }
+    };
+    loadPurchaseDetails();
   }, []);
 
     const [purchases, setPurchases] = useState([]);
@@ -67,26 +58,22 @@ export default function Record() {
 
     const [open, setOpen] = useState(false);
     const columns = [
+    { field: "productName", headerName: "Título", flex: 1.2, minWidth: 150 },
     {
-      field: "image",
-      headerName: "Imagen",
-      width: 100,
-      flex: 1,
+      field: "productDescription",
+      headerName: "Descripción",
+      flex: 2,
+      minWidth: 200,
       renderCell: (params) => (
-        <img
-          src={params.value}
-          alt="product"
-          style={{ width: 70, height: 70, objectFit: "cover", borderRadius: 8 }}
-        />
+        <Typography variant="body2">{params.value}</Typography>
       ),
     },
-    { field: "productName", headerName: "Título", flex: 1.2, minWidth: 150 },
     { field: "date", headerName: "Fecha de Operación", flex: 1.2, minWidth: 160 },
     {
-      field: "price",
-      headerName: "Precio",
+      field: "totalPrice",
+      headerName: "Precio Total",
       flex: 0.8,
-      minWidth: 100,
+      minWidth: 120,
       renderCell: (params) => `$${params.value}`,
     },
     { field: "paymentMethod", headerName: "Método de Pago", flex: 1.2, minWidth: 150 },

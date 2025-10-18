@@ -49,3 +49,12 @@ export const deletePurchaseDetail = (id) => {
       throw err;
     });
 };
+
+export const getPurchaseDetailsByUserId = (userId, page = 0, size = 10) => {
+  return api.get(`/purchase-details/user/${userId}?page=${page}&size=${size}`)
+    .then(res => res.data)
+    .catch(err => {
+      console.error('Error al obtener detalles de compra por usuario:', err);
+      throw err;
+    });
+};

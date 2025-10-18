@@ -11,6 +11,11 @@ import {
   DialogActions,
   TextField,
   IconButton,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  CircularProgress,
 } from "@mui/material";
 import { DataGrid } from "@mui/x-data-grid";
 import AddIcon from "@mui/icons-material/Add";
@@ -21,38 +26,43 @@ import {jwtDecode} from "jwt-decode";
 import { useEffect } from "react";
 import {deleteInventory } from "../services/inventoryService";
 import { createInventory } from "../services/inventoryService";
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { ThemeProvider } from '@mui/material/styles';
 import theme from "../themes/theme";
-import { createProduct, deleteProduct, updateProduct } from "../services/productService";
-import api from "../services/api";
+import { getAllProducts, getProductById } from "../services/productService";
+import { updateInventory } from "../services/inventoryService";
 
 
 
 export default function Inventory() {
-useEffect(() => {
-  const loadProducts = async () => {
+  // Carga de inventarios (reutilizable)
+  const loadInventories = async () => {
     try {
       const token = localStorage.getItem("token");
       if (!token) return;
 
-      const decoded = jwtDecode(token); 
+      const decoded = jwtDecode(token);
       const userId = decoded.userId;
-      console.log("User ID from token:", userId);
-      
       // GET inventarios por usuario
       const inventories = await getInventoriesByUserId(userId);
 
-      // Mapear a formato tabla
+      // Mapear a formato tabla (aceptando snake_case y camelCase)
       const mappedProducts = [];
-        inventories.forEach((inventory) => {
-          mappedProducts.push({
-            id: inventory.productId,
-            title: inventory.productName,
-            image: inventory.imageUrls?.[0] || "https://via.placeholder.com/70",
-            status: inventory.pictureState || "Disponible",
-          });
+      (inventories || []).forEach((inventory) => {
+        const productId = inventory.productId ?? inventory.product_id;
+        const invId = inventory.id ?? inventory.inventoryId ?? inventory.inventory_id;
+        const title = inventory.productName ?? inventory.product_name;
+        const imageUrls = inventory.imageUrls ?? inventory.image_urls;
+        const stock = inventory.stock ?? inventory.stock_quantity ?? 1;
+        let status = Number(stock) > 0 ? "Disponible" : "Sin stock";
+        mappedProducts.push({
+          id: productId,
+          invId,
+          title,
+          image: imageUrls?.[0] || "https://via.placeholder.com/70",
+          status,
+          stock,
         });
-
+      });
 
       setProducts(mappedProducts);
     } catch (error) {
@@ -60,10 +70,15 @@ useEffect(() => {
     }
   };
 
-  loadProducts();
-}, []);
+  useEffect(() => {
+    loadInventories();
+  }, []);
 
-const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [productsList, setProductsList] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [toDeleteId, setToDeleteId] = useState(null);
 
   // Estado del modal
 const [open, setOpen] = useState(false);
@@ -72,176 +87,110 @@ const [open, setOpen] = useState(false);
 const [editingProduct, setEditingProduct] = useState(null);
 
 // Estado del formulario
-const [formData, setFormData] = useState({
-  productName: "",
-  description: "",
-  cathegory: "",
-  authorName: "",
-  creationDate: "",
-  technic: "",
-  imageUrls: [""], // lista de URLs, al menos una
-  pictureState: "",
+  const [formData, setFormData] = useState({
+  productId: "",
+  stock: 1,
 });
 
   // --- Handlers ---
 
-  const handleOpenCreate = () => {
+  const handleOpenCreate = async () => {
   setEditingProduct(null);
   setFormData({
-    productName: "",
-    description: "",
-    cathegory: "",
-    authorName: "",
-    creationDate: "",
-    technic: "",
-    pictureState: "",
-    imageUrls: [""],
+    productId: "",
+    stock: 1,
+  });
+  try {
+    setProductsLoading(true);
+    const res = await getAllProducts(0, 500);
+    const list = res?.content ?? res ?? [];
+    setProductsList(Array.isArray(list) ? list : []);
+  } catch (error) {
+    console.error("Error al cargar productos:", error);
+  } finally {
+    setProductsLoading(false);
+  }
+  setOpen(true);
+};
+
+// 🟦 Al presionar "editar" solo permite cambiar el stock
+  const handleEdit = (row) => {
+  setEditingProduct(row);
+  setFormData({
+    productId: row.id,
+    stock: row.stock,
   });
   setOpen(true);
 };
 
-// 🟦 Al presionar "editar"
-const handleEdit = async (product) => {
-  try {
-    const response = await api.get(`/products/${product.id}`);
-    const fullProduct = response.data;
-
-    setEditingProduct(fullProduct);
-    setFormData({
-      productName: fullProduct.productName || "",
-      description: fullProduct.description || "",
-      cathegory: fullProduct.cathegory || "",
-      authorName: fullProduct.authorName || "",
-      creationDate: fullProduct.creationDate
-        ? new Date(fullProduct.creationDate).toISOString().split("T")[0]
-        : "",
-      technic: fullProduct.technic || "",
-      pictureState: fullProduct.pictureState || "",
-      imageUrls: fullProduct.imageUrls || [""],
-    });
-
-    setOpen(true);
-  } catch (error) {
-    console.error("Error al obtener producto:", error);
-  }
-};
-
-
 
 const handleChange = (e, index = 0) => {
-  if (e.target.name === "imageUrls") {
-    const urls = [...formData.imageUrls];
-    urls[index] = e.target.value;
-    setFormData({ ...formData, imageUrls: urls });
-  } else {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  }
+  // Esta función ya no es necesaria, pero la mantenemos por compatibilidad
 };
 
-// 🟨 Guardar (tanto edición como creación)
+// 🟨 Guardar (añadir o editar inventario)
 const handleSave = async () => {
   try {
     const token = localStorage.getItem("token");
     if (!token) throw new Error("Token not found");
 
+    const stockValue = Number(formData.stock);
+    if (isNaN(stockValue) || stockValue < 0) {
+      console.error('El stock debe ser 0 o positivo');
+      return;
+    }
+
     const decoded = jwtDecode(token);
     const userId = decoded.userId;
 
     if (editingProduct) {
-      // ✏️ Actualizar producto existente
-      const updatedData = {
-        productName: formData.productName,
-        description: formData.description,
-        cathegory: formData.cathegory,
-        authorId: formData.authorId,
-        creationDate: formData.creationDate,
-        technic: formData.technic,
-        pictureState: formData.pictureState,
-        imageUrls: formData.imageUrls,
-      };
-
-
-      const updatedProduct = await updateProduct(editingProduct.id, updatedData);
-
-      // Actualizar en el estado local
-      setProducts((prev) =>
-        prev.map((p) =>
-          p.id === editingProduct.id
-            ? {
-                ...p,
-                title: updatedProduct.productName,
-                description: updatedProduct.description,
-                cathegory: updatedProduct.cathegory,
-                authorName: updatedProduct.authorName || formData.authorName,
-                creationDate: updatedProduct.creationDate,
-                technic: updatedProduct.technic,
-                status: updatedProduct.pictureState,
-                image: updatedProduct.imageUrls?.[0] || "https://via.placeholder.com/70",
-                imageUrls: updatedProduct.imageUrls || [],
-              }
-            : p
-        )
-      );
+      // Solo actualizar el stock del inventario
+      await updateInventory(editingProduct.invId, { stock: stockValue });
     } else {
-      // 🆕 Crear producto nuevo
-      const productDTO = {
-        productName: formData.productName,
-        description: formData.description,
-        cathegory: formData.cathegory,
-        authorId: formData.authorId,
-        creationDate: formData.creationDate,
-        technic: formData.technic,
-        pictureState: formData.pictureState,
-        imageUrls: formData.imageUrls,
-      };
-
-      const newProduct = await createProduct(productDTO);
-
-      const inventoryDTO = {
-        userId,
-        productId: newProduct.id,
-        stock: formData.stock || 0,
-      };
-
-      await createInventory(inventoryDTO);
-
-      setProducts((prev) => [
-        ...prev,
-        {
-          id: newProduct.id,
-          title: newProduct.productName,
-          description: newProduct.description,
-          cathegory: newProduct.cathegory,
-          authorName: formData.authorName,
-          creationDate: newProduct.creationDate,
-          technic: newProduct.technic,
-          status: newProduct.pictureState,
-          image: formData.imageUrls?.[0] || "https://via.placeholder.com/70",
-          imageUrls: formData.imageUrls || [],
-        },
-      ]);
+      // Añadir producto existente al inventario
+      if (!formData.productId) {
+        console.error('Debes seleccionar un producto');
+        return;
+      }
+      await createInventory({ userId, productId: Number(formData.productId), stock: stockValue });
     }
 
+    await loadInventories();
     setOpen(false);
     setEditingProduct(null);
   } catch (error) {
-    console.error("Error al guardar producto o inventario:", error);
+    console.error("Error al guardar inventario:", error);
   }
 };
 
 
-const handleDelete = async (id) => {
-  if (!window.confirm("¿Seguro que deseas eliminar este producto?")) return;
+  const openDelete = (row) => {
+    // Guardamos ambos IDs para eliminar correctamente
+    setToDeleteId({ productId: row.id, inventoryId: row.invId });
+    setDeleteDialogOpen(true);
+  };
 
-  try {
-    await deleteInventory(id);
-    await deleteProduct(id);
-    setProducts((prev) => prev.filter((p) => p.id !== id));
-    console.log(`Producto e inventario con ID ${id} eliminados correctamente`);
-  } catch (error) {
-    console.error("Error al eliminar producto o inventario:", error);
-  }
-};
+  const cancelDelete = () => {
+    setDeleteDialogOpen(false);
+    setToDeleteId(null);
+  };
+
+  const confirmDelete = async () => {
+    if (!toDeleteId) return;
+    try {
+      // Eliminar solo el inventario
+      if (toDeleteId.inventoryId) {
+        await deleteInventory(toDeleteId.inventoryId);
+      }
+      // Recargar inventarios para reflejar el cambio
+      await loadInventories();
+    } catch (error) {
+      console.error("Error al eliminar inventario:", error);
+    } finally {
+      setDeleteDialogOpen(false);
+      setToDeleteId(null);
+    }
+  };
 
 
 const handleClose = () => {
@@ -264,6 +213,7 @@ const handleClose = () => {
       ),
     },
     { field: "title", headerName: "Título", width: 150, flex: 1 },
+    { field: "stock", headerName: "Stock", width: 100, flex: 1 },
     { field: "status", headerName: "Estado", width: 150, flex: 1 },
     {
       field: "actions",
@@ -283,7 +233,7 @@ const handleClose = () => {
           <IconButton
             color="error"
             size="small"
-            onClick={() => handleDelete(params.row.id)}
+            onClick={() => openDelete(params.row)}
           >
             <DeleteIcon />
           </IconButton>
@@ -368,51 +318,62 @@ const handleClose = () => {
         <DialogTitle sx={{ color: "primary.main" }}>
           {editingProduct ? "Editar producto" : "Agregar nuevo producto"}
         </DialogTitle>
-        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
-      <TextField
-  label="Nombre del producto"
-  value={formData.productName}
-  onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
-/>
-
-    <TextField
-      label="Descripción"
-      value={formData.description}
-      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-    />
-
-    <TextField
-      label="Categoría"
-      value={formData.cathegory}
-      onChange={(e) => setFormData({ ...formData, cathegory: e.target.value })}
-    />
-
-    <TextField
-      label="Autor"
-      value={formData.authorName}
-      onChange={(e) => setFormData({ ...formData, authorName: e.target.value })}
-    />
-
-    <TextField
-      label="Fecha de creación"
-      type="date"
-      value={formData.creationDate}
-      onChange={(e) => setFormData({ ...formData, creationDate: e.target.value })}
-    />
-
-    <TextField
-      label="Técnica"
-      value={formData.technic}
-      onChange={(e) => setFormData({ ...formData, technic: e.target.value })}
-    />
-
-      {/* Podés agregar más inputs para otras URLs si querés */}
-    </DialogContent>
+                <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
+  {!editingProduct && (
+    <FormControl fullWidth>
+      <InputLabel>Producto</InputLabel>
+      <Select
+        label="Producto"
+        value={formData.productId || ""}
+        onChange={(e) => setFormData({ ...formData, productId: e.target.value })}
+        disabled={productsLoading || productsList.length === 0}
+      >
+        {productsLoading && <MenuItem disabled><CircularProgress size={18} /> Cargando productos...</MenuItem>}
+        {!productsLoading && productsList.length === 0 && (
+          <MenuItem disabled>No hay productos disponibles</MenuItem>
+        )}
+        {!productsLoading && productsList.length > 0 && productsList.map((p) => (
+          <MenuItem key={p.id ?? p.productId} value={String(p.id ?? p.productId)}>
+            {p.productName}
+          </MenuItem>
+        ))}
+      </Select>
+      {(!productsLoading && productsList.length === 0) && (
+        <Typography color="error" variant="caption" sx={{ mt: 1 }}>
+          No se encontraron productos. Crea uno primero en la galería.
+        </Typography>
+      )}
+    </FormControl>
+  )}
+  <TextField
+    label="Stock"
+    type="number"
+    value={formData.stock}
+    onChange={(e) => {
+      const val = Number(e.target.value);
+      setFormData({ ...formData, stock: isNaN(val) ? 0 : val });
+    }}
+    error={Number(formData.stock) < 0}
+    helperText={Number(formData.stock) < 0 ? "El stock debe ser 0 o positivo" : ""}
+  />
+</DialogContent>
     <DialogActions>
       <Button onClick={handleClose}>Cancelar</Button>
       <Button variant="contained" onClick={handleSave}>
         {editingProduct ? "Guardar cambios" : "Guardar"}
       </Button>
+    </DialogActions>
+  </Dialog>
+
+  {/* Delete Confirmation Dialog */}
+  <Dialog open={deleteDialogOpen} onClose={cancelDelete}>
+    <DialogTitle>Confirmar eliminación</DialogTitle>
+    <DialogContent>
+      <Typography>¿Seguro que deseas eliminar este producto del inventario?</Typography>
+    </DialogContent>
+    <DialogActions>
+      <Button onClick={cancelDelete}>Cancelar</Button>
+      <Button onClick={confirmDelete} color="error" variant="contained">Eliminar</Button>
     </DialogActions>
   </Dialog>
       </Paper>
