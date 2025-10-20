@@ -79,3 +79,23 @@ export const getInventoriesByStockDesc = () => {
       throw err;
     });
 };
+
+export const getInventoryByUserAndProduct = (userId, productId) => {
+  // Obtener token desde localStorage (asegurarse que esté definido)
+  const token = localStorage.getItem("token");
+
+  return api
+    .get(`/inventory/user/${userId}/product/${productId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    .then((res) => res.data)
+    .catch((err) => {
+      console.error(
+        "Error al obtener inventario por usuario y producto:",
+        err
+      );
+      throw err;
+    });
+};
+
+

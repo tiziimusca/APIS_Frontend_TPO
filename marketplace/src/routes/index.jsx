@@ -18,6 +18,7 @@ import Cart4 from "../pages/Cart4";
 import Profile from "../pages/Profile";
 import Dashboard from "../pages/Dashboard";
 import { Register } from "../pages/Register";
+import MyPublications from "../pages/MyPublications";
 
 const AppRoutes = () => {
   return (
@@ -33,6 +34,8 @@ const AppRoutes = () => {
   <Route path="/register" element={<Register />} />
   <Route path="/support" element={<Suport />} />
   <Route path="/suport" element={<Suport />} />
+  <Route path="/my-publications" element={<MyPublications />} />
+
 
         {/* Rutas privadas */}
         {/* <Route element={<RequireAuth />}> */}

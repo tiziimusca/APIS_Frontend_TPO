@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { register } from "../services/authService";
+
 import {
   Box,
   Paper,
@@ -37,17 +39,48 @@ export const Register = () => {
     if (newRole) setForm({ ...form, role: newRole.toUpperCase() });
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  //const handleSubmit = (e) => {
+    //e.preventDefault();
 
-    const payload = {
-      ...form,
-      birthDate: new Date(form.birthDate), // convertir string a Date si necesario
-    };
+    //const payload = {
+    //  ...form,
+    //  birthDate: new Date(form.birthDate), 
+    //};
 
-    console.log("Registro con:", payload);
-    // Aquí iría la llamada al backend con fetch o axios
+   // console.log("Registro con:", payload);
+  //};
+
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  if (form.password !== form.confirmPassword) {
+    alert("Las contraseñas no coinciden");
+    return;
+  }
+
+  const payload = {
+    name: form.name,
+    surname: form.surname,
+    prophilePhoto: form.prophilePhoto,
+    email: form.email,
+    password: form.password,
+    birthDate: form.birthDate,
+    role: form.role,
+    verification: form.verification,
   };
+
+  try {
+    console.log("Registrando usuario...", payload);
+    const response = await register(payload);
+    console.log("Usuario registrado:", response);
+
+    alert("Registro exitoso. Ahora podés iniciar sesión.");
+    window.location.href = "/login"; // redirigir
+  } catch (err) {
+    console.error("Error al registrar:", err);
+    alert("Ocurrió un error al registrarte.");
+  }
+};
 
   return (
     <ThemeProvider theme={theme}>

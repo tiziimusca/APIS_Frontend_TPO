@@ -59,3 +59,13 @@ export const deleteComment = (id) => {
       throw err;
     });
 };
+
+
+export const getCommentsByPublicationId = (publicationId) => {
+  return api.get(`/comments/publication/${publicationId}`)
+    .then(res => res.data)
+    .catch(err => {
+      console.error('Error al obtener comentarios por ID de publicación:', err);
+      throw err;
+    });
+};

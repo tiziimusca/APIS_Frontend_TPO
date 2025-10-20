@@ -128,3 +128,13 @@ export const patchProduct = (id, productData) => {
       throw err;
     });
 };
+
+// ✅ GET /products/owner/{ownerId}
+export const getProductsByOwnerId = (ownerId) => {
+  return api.get(`/products/owner/${ownerId}`)
+    .then(res => res.data)
+    .catch(err => {
+      console.error('Error al obtener productos por dueño:', err);
+      throw err;
+    });
+};
