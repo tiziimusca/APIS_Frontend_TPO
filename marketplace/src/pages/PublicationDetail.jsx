@@ -374,209 +374,228 @@ export default function PublicationDetail() {
 
   return (
     <ThemeProvider theme={theme}>
-      <Box sx={{ p: 2, maxWidth: 1200, mx: "auto" }}>
-        {/* Imagen principal */}
-        <Box
+      <Box
+        sx={{
+          minHeight: '100vh',
+          backgroundColor: theme.palette.background.default,
+          pt: 4,
+          px: 3,
+        }}
+      >
+        <Paper
+          elevation={3}
           sx={{
-            display: "flex",
-            flexDirection: { xs: "column", md: "row" },
-            gap: 2,
+            p: 4,
+            borderRadius: 3,
+            width: '100%',
+            maxWidth: 1280,
+            mx: 'auto',
+            mt: 4,
           }}
         >
-          <Box sx={{ flex: 1, position: "relative" }}>
-            <Fade in timeout={600}>
-              <Box
-                component="img"
-                src={product[0].imageUrls?.[index]}
-                alt={pub.productName}
-                sx={{
-                  width: "100%",
-                  height: { xs: 300, md: "70vh" },
-                  borderRadius: 2,
-                  objectFit: "cover",
-                  boxShadow: 3,
-                }}
-              />
-            </Fade>
-
-            {product[0].imageUrls?.length > 1 && (
-              <>
-                <IconButton
-                  onClick={() =>
-                    setIndex((i) =>
-                      i === 0 ? product[0].imageUrls.length - 1 : i - 1
-                    )
-                  }
-                  sx={{
-                    position: "absolute",
-                    top: "50%",
-                    left: 10,
-                    bgcolor: "background.paper",
-                  }}
-                >
-                  <ArrowBackIos />
-                </IconButton>
-                <IconButton
-                  onClick={() =>
-                    setIndex((i) =>
-                      i === product[0].imageUrls.length - 1 ? 0 : i + 1
-                    )
-                  }
-                  sx={{
-                    position: "absolute",
-                    top: "50%",
-                    right: 10,
-                    bgcolor: "background.paper",
-                  }}
-                >
-                  <ArrowForwardIos />
-                </IconButton>
-              </>
-            )}
-          </Box>
-
-          {/* Datos de la publicación */}
+          {/* Imagen principal */}
           <Box
             sx={{
-              flex: 1,
-              bgcolor: "primary.light",
-              p: 3,
-              borderRadius: 2,
-              boxShadow: 3,
+              display: "flex",
+              flexDirection: { xs: "column", md: "row" },
+              gap: 2,
             }}
           >
+            <Box sx={{ flex: 1, position: "relative" }}>
+              <Fade in timeout={600}>
+                <Box
+                  component="img"
+                  src={product[0].imageUrls?.[index]}
+                  alt={pub.productName}
+                  sx={{
+                    width: "100%",
+                    height: { xs: 300, md: "70vh" },
+                    borderRadius: 2,
+                    objectFit: "cover",
+                    boxShadow: 3,
+                  }}
+                />
+              </Fade>
+
+              {product[0].imageUrls?.length > 1 && (
+                <>
+                  <IconButton
+                    onClick={() =>
+                      setIndex((i) =>
+                        i === 0 ? product[0].imageUrls.length - 1 : i - 1
+                      )
+                    }
+                    sx={{
+                      position: "absolute",
+                      top: "50%",
+                      left: 10,
+                      bgcolor: "background.paper",
+                    }}
+                  >
+                    <ArrowBackIos />
+                  </IconButton>
+                  <IconButton
+                    onClick={() =>
+                      setIndex((i) =>
+                        i === product[0].imageUrls.length - 1 ? 0 : i + 1
+                      )
+                    }
+                    sx={{
+                      position: "absolute",
+                      top: "50%",
+                      right: 10,
+                      bgcolor: "background.paper",
+                    }}
+                  >
+                    <ArrowForwardIos />
+                  </IconButton>
+                </>
+              )}
+            </Box>
+
+            {/* Datos de la publicación */}
             <Box
-              display="flex"
-              justifyContent="space-between"
-              alignItems="center"
-            >
-              <Typography variant="h5" fontWeight="bold">
-                {pub.productName}
-              </Typography>
-              {isLoggedIn && userRole !== "CRITIC" && (
-                <IconButton
-                  onClick={handleFav}
-                  color={fav ? "error" : "default"}
-                >
-                  <Favorite />
-                </IconButton>
-              )}
-            </Box>
-            <Typography color="text.secondary">
-              {author ? `${author.name || ''} ${author.surname || ''}` : 'Autor desconocido'}
-            </Typography>
-            <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-              <Typography variant="h6" color="primary" sx={{ fontWeight: 800 }}>
-                {currency.format(finalPrice)}
-              </Typography>
-              {hasDiscount && (
-                <Typography variant="body2" sx={{ textDecoration: 'line-through', color: 'text.secondary' }}>
-                  {currency.format(safePrice)}
-                </Typography>
-              )}
-              {hasDiscount && (
-                <Chip label={`${percentDiscount}% OFF`} color="secondary" size="small" />
-              )}
-            </Box>
-
-            <Typography variant="subtitle1" mt={2}>Stock</Typography>
-            <Typography color="text.secondary">
-              {inventory && inventory.stock != null ? Number(inventory.stock) : 'No disponible'}
-            </Typography>
-            {isLoggedIn && userRole !== 'CRITIC' &&(
-              <Button
-              onClick={handlePurchaseModalOpen}
-              fullWidth
-              variant="contained"
-              startIcon={<ShoppingCart />}
-              sx={{ my: 2 }}
-            >
-              Comprar
-            </Button>
-            )}
-            <Typography variant="subtitle1">Descripción</Typography>
-            <Typography color="text.secondary">
-              {product[0].description}
-            </Typography>
-            <Typography variant="subtitle1" mt={2}>
-              Fecha de Creación
-            </Typography>
-            <Typography color="text.secondary">
-              {product[0].creationDate}
-            </Typography>
-            <Typography variant="subtitle1" mt={2}>
-              Técnica
-            </Typography>
-            <Typography color="text.secondary">{product[0].technic}</Typography>
-          </Box>
-        </Box>
-
-        {/* Comentarios */}
-        <Box mt={5}>
-          <Typography variant="h6" fontWeight="bold" mb={2}>
-            Comentarios
-          </Typography>
-
-          {comentarios.map((c) => (
-            <Paper
-              key={c.id}
               sx={{
-                display: "flex",
-                gap: 2,
-                p: 2,
-                mb: 2,
+                flex: 1,
+                bgcolor: "primary.light",
+                p: 3,
                 borderRadius: 2,
-                bgcolor: c.esCritico ? "primary.light" : "background.paper",
+                boxShadow: 3,
               }}
             >
-              <Avatar
-                src={c.avatar || (String(c.userId) === String(userId) ? currentUserAvatar : undefined)}
+              <Box
+                display="flex"
+                justifyContent="space-between"
+                alignItems="center"
               >
-                {!(c.avatar || (String(c.userId) === String(userId) && currentUserAvatar)) ? (c.usuario?.[0] || "?") : null}
-              </Avatar>
-              <Box sx={{ flexGrow: 1 }}>
-                <Box display="flex" alignItems="center" gap={1}>
-                  <Typography fontWeight="bold">{c.usuario}</Typography>
-                  {c.esCritico && (
-                    <Typography
-                      variant="caption"
-                      color="primary"
-                      fontWeight="bold"
-                    >
-                      - Crítico
-                    </Typography>
-                  )}
-                </Box>
-                <Typography>{c.texto}</Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {c.fecha}
+                <Typography variant="h5" fontWeight="bold">
+                  {pub.productName}
                 </Typography>
+                {isLoggedIn && userRole !== "CRITIC" && (
+                  <IconButton
+                    onClick={handleFav}
+                    color={fav ? "error" : "default"}
+                  >
+                    <Favorite />
+                  </IconButton>
+                )}
               </Box>
-              {String(c.userId) === String(userId)  && (
-                <IconButton
-                  onClick={() => handleDeleteComment(c.id)}
-                  color="error"
-                >
-                  <Delete />
-                </IconButton>
-              )}
-            </Paper>
-          ))}
+              <Typography color="text.secondary">
+                {author ? `${author.name || ''} ${author.surname || ''}` : 'Autor desconocido'}
+              </Typography>
+              <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                <Typography variant="h6" color="primary" sx={{ fontWeight: 800 }}>
+                  {currency.format(finalPrice)}
+                </Typography>
+                {hasDiscount && (
+                  <Typography variant="body2" sx={{ textDecoration: 'line-through', color: 'text.secondary' }}>
+                    {currency.format(safePrice)}
+                  </Typography>
+                )}
+                {hasDiscount && (
+                  <Chip label={`${percentDiscount}% OFF`} color="secondary" size="small" />
+                )}
+              </Box>
 
-          {isLoggedIn && <Box display="flex" gap={2} mt={3}>
-            <TextField
-              fullWidth
-              size="small"
-              placeholder="Escribe un comentario..."
-              value={nuevo}
-              onChange={(e) => setNuevo(e.target.value)}
-            />
-            <Button variant="contained" onClick={addComment}>
-              Enviar
-            </Button>
-          </Box>}
-          
-        </Box>
+              <Typography variant="subtitle1" mt={2}>Stock</Typography>
+              <Typography color="text.secondary">
+                {inventory && inventory.stock != null ? Number(inventory.stock) : 'No disponible'}
+              </Typography>
+              {isLoggedIn && userRole !== 'CRITIC' &&(
+                <Button
+                onClick={handlePurchaseModalOpen}
+                fullWidth
+                variant="contained"
+                startIcon={<ShoppingCart />}
+                sx={{ my: 2 }}
+              >
+                Comprar
+              </Button>
+              )}
+              <Typography variant="subtitle1">Descripción</Typography>
+              <Typography color="text.secondary">
+                {product[0].description}
+              </Typography>
+              <Typography variant="subtitle1" mt={2}>
+                Fecha de Creación
+              </Typography>
+              <Typography color="text.secondary">
+                {product[0].creationDate}
+              </Typography>
+              <Typography variant="subtitle1" mt={2}>
+                Técnica
+              </Typography>
+              <Typography color="text.secondary">{product[0].technic}</Typography>
+            </Box>
+          </Box>
+
+          {/* Comentarios */}
+          <Box mt={5}>
+            <Typography variant="h6" fontWeight="bold" mb={2}>
+              Comentarios
+            </Typography>
+
+            {comentarios.map((c) => (
+              <Paper
+                key={c.id}
+                sx={{
+                  display: "flex",
+                  gap: 2,
+                  p: 2,
+                  mb: 2,
+                  borderRadius: 2,
+                  bgcolor: c.esCritico ? "primary.light" : "background.paper",
+                }}
+              >
+                <Avatar
+                  src={c.avatar || (String(c.userId) === String(userId) ? currentUserAvatar : undefined)}
+                >
+                  {!(c.avatar || (String(c.userId) === String(userId) && currentUserAvatar)) ? (c.usuario?.[0] || "?") : null}
+                </Avatar>
+                <Box sx={{ flexGrow: 1 }}>
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <Typography fontWeight="bold">{c.usuario}</Typography>
+                    {c.esCritico && (
+                      <Typography
+                        variant="caption"
+                        color="primary"
+                        fontWeight="bold"
+                      >
+                        - Crítico
+                      </Typography>
+                    )}
+                  </Box>
+                  <Typography>{c.texto}</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {c.fecha}
+                  </Typography>
+                </Box>
+                {String(c.userId) === String(userId)  && (
+                  <IconButton
+                    onClick={() => handleDeleteComment(c.id)}
+                    color="error"
+                  >
+                    <Delete />
+                  </IconButton>
+                )}
+              </Paper>
+            ))}
+
+            {isLoggedIn && <Box display="flex" gap={2} mt={3}>
+              <TextField
+                fullWidth
+                size="small"
+                placeholder="Escribe un comentario..."
+                value={nuevo}
+                onChange={(e) => setNuevo(e.target.value)}
+              />
+              <Button variant="contained" onClick={addComment}>
+                Enviar
+              </Button>
+            </Box>}
+            
+          </Box>
+        </Paper>
       </Box>
 
       {/* Modal de Compra */}

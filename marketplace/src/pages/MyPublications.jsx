@@ -115,9 +115,9 @@ const MyPublications = () => {
     const payload = {
       productId: form.product.id,
       price: Number(form.price),
-      state: true, // establecemos state como true por defecto para nuevas publicaciones
+      state: true,
       discount: Number(form.discount),
-      publicationDate: form.publicationDate || new Date().toISOString().split('T')[0],
+      publicationDate: new Date().toLocaleDateString('en-CA'), // YYYY-MM-DD en zona local
       publicationType: form.publicationType,
     };
 
@@ -190,259 +190,259 @@ const MyPublications = () => {
 
   return (
     <ThemeProvider theme={theme}>
-      <Box sx={{ bgcolor: "background.default", minHeight: "100vh", p: 4 }}>
-        {/* Encabezado */}
-        <AppBar
-          position="static"
-          elevation={0}
-          sx={{ bgcolor: "transparent", mb: 3 }}
+      <Box
+        sx={{
+          minHeight: '100vh',
+          backgroundColor: theme.palette.background.default,
+          pt: 4,
+          px: 3,
+        }}
+      >
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
+            borderRadius: 3,
+            width: '100%',
+            maxWidth: 1280,
+            mx: 'auto',
+            mt: 4,
+          }}
         >
-          <Toolbar disableGutters>
-            <Typography
-              variant="h5"
-              sx={{ fontWeight: "bold", color: "text.primary", flexGrow: 1 }}
-            >
+          {/* Encabezado */}
+          <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+            <Typography variant="h4" fontWeight="bold" color="text.primary">
               Mis Publicaciones
             </Typography>
             <Button
               variant="contained"
               startIcon={<Add />}
               onClick={handleOpenNewPublication}
-              sx={{ borderRadius: 2, textTransform: "none" }}
+              sx={{ borderRadius: 2, textTransform: 'none', px: 3, py: 1, fontWeight: 600 }}
             >
               Nueva Publicación
             </Button>
-          </Toolbar>
-        </AppBar>
+          </Box>
 
-        {/* Lista de publicaciones */}
-        <Grid container spacing={3}>
-          {publications.map((pub) => (
-            <Grid item xs={12} md={6} lg={4} key={pub.id}>
-              <Paper
-                elevation={2}
-                sx={{
-                  p: 3,
-                  borderRadius: 3,
-                  transition: "0.2s",
-                  cursor: "pointer",
-                  "&:hover": { boxShadow: 6, transform: "scale(1.02)" },
-                }}
-                onClick={() => navigate(`/publication/${pub.id}`)}
-              >
-                <Box>
-                  <img
-                    src={pub.product.imageUrls[0]}
-                    alt={pub.product.title}
-                    style={{
-                      width: "100%",
-                      height: 140,
-                      objectFit: "cover",
-                      borderRadius: 8,
-                    }}
-                  />
-                </Box>
-                <Typography variant="subtitle1" fontWeight="600" mt={1} mb={1}>
-                  {pub.product.title}
-                </Typography>
-                <Typography color="text.secondary">
-                  <b>Precio:</b> ${pub.price}
-                </Typography>
-                <Typography color="text.secondary">
-                  <b>Estado:</b> {pub.state ? "Activo" : "Inactivo"}
-                </Typography>
-                <Typography color="text.secondary">
-                  <b>Descuento:</b> {pub.discount}%
-                </Typography>
-                <Typography color="text.secondary">
-                  <b>Fecha:</b> {pub.publicationDate}
-                </Typography>
-                <Typography color="text.secondary" mb={2}>
-                  <b>Tipo:</b> {pub.publicationType}
-                </Typography>
-                <Box
-                  sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}
+          {/* Lista de publicaciones */}
+          <Grid container spacing={3}>
+            {publications.map((pub) => (
+              <Grid item xs={12} md={6} lg={4} key={pub.id}>
+                <Paper
+                  elevation={2}
+                  sx={{
+                    p: 3,
+                    borderRadius: 3,
+                    transition: "0.2s",
+                    cursor: "pointer",
+                    "&:hover": { boxShadow: 6, transform: "scale(1.02)" },
+                  }}
+                  onClick={() => navigate(`/publication/${pub.id}`)}
                 >
-                  <IconButton
-                    size="small"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditingId(pub.id);
-                      setForm({
-                        product: pub.product,
-                        price: pub.price,
-                        state: pub.state,
-                        discount: pub.discount,
-                        publicationDate: pub.publicationDate,
-                        publicationType: pub.publicationType,
-                      });
-                      setOpenForm(true);
-                    }}
+                  <Box>
+                    <img
+                      src={pub.product.imageUrls[0]}
+                      alt={pub.product.title}
+                      style={{
+                        width: "100%",
+                        height: 140,
+                        objectFit: "cover",
+                        borderRadius: 8,
+                      }}
+                    />
+                  </Box>
+                  <Typography variant="subtitle1" fontWeight="600" mt={1} mb={1}>
+                    {pub.product.title}
+                  </Typography>
+                  <Typography color="text.secondary">
+                    <b>Precio:</b> ${pub.price}
+                  </Typography>
+                  <Typography color="text.secondary">
+                    <b>Estado:</b> {pub.state ? "Activo" : "Inactivo"}
+                  </Typography>
+                  <Typography color="text.secondary">
+                    <b>Descuento:</b> {pub.discount}%
+                  </Typography>
+                  <Typography color="text.secondary">
+                    <b>Fecha:</b> {pub.publicationDate}
+                  </Typography>
+                  <Typography color="text.secondary" mb={2}>
+                    <b>Tipo:</b> {pub.publicationType}
+                  </Typography>
+                  <Box
+                    sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}
                   >
-                    <Edit fontSize="small" />
-                  </IconButton>
-                  <IconButton
-                    size="small"
-                    color="error"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setDeletingId(pub.id);
-                      setOpenConfirm(true);
-                    }}
-                  >
-                    <Delete fontSize="small" />
-                  </IconButton>
-                </Box>
-              </Paper>
-            </Grid>
-          ))}
-        </Grid>
-
-        {/* Modal Crear/Editar */}
-        <Dialog
-          open={openForm}
-          onClose={() => setOpenForm(false)}
-          maxWidth="xs"
-          fullWidth
-        >
-          <DialogTitle
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            {editingId ? "Editar Publicación" : "Agregar Publicación"}
-            <IconButton onClick={() => setOpenForm(false)}>
-              <CloseIcon />
-            </IconButton>
-          </DialogTitle>
-          <DialogContent dividers>
-            <TextField
-              select
-              label="Producto"
-              name="product"
-              value={form.product?.id || ""}
-              onChange={(e) => {
-                const selected = products.find((p) => p.id === e.target.value);
-                setForm({ ...form, product: selected });
-              }}
-              fullWidth
-              margin="dense"
-              disabled={!!editingId}
-            >
-              {products.map((p) => (
-                <MenuItem key={p.id} value={p.id}>
-                  {p.productName}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              fullWidth
-              margin="dense"
-              label="Precio"
-              name="price"
-              type="number"
-              value={form.price}
-              onChange={handleChange}
-            />
-            <TextField
-              fullWidth
-              margin="dense"
-              label="Descuento (%)"
-              name="discount"
-              type="number"
-              value={form.discount}
-              onChange={handleChange}
-            />
-            <TextField
-              fullWidth
-              margin="dense"
-              label="Fecha de Publicación"
-              name="publicationDate"
-              type="date"
-              InputLabelProps={{ shrink: true }}
-              value={form.publicationDate}
-              onChange={handleChange}
-            />
-            <TextField
-              fullWidth
-              margin="dense"
-              label="Tipo de Publicación"
-              name="publicationType"
-              value={form.publicationType}
-              onChange={handleChange}
-            />
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setOpenForm(false)}>Cancelar</Button>
-            <Button onClick={handleSubmit} variant="contained">
-              Guardar
-            </Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* Modal Confirmación de Eliminación */}
-        <Dialog
-          open={openConfirm}
-          onClose={() => setOpenConfirm(false)}
-          maxWidth="xs"
-          fullWidth
-        >
-          <DialogTitle
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            Eliminar Publicación
-            <IconButton onClick={() => setOpenConfirm(false)}>
-              <CloseIcon />
-            </IconButton>
-          </DialogTitle>
-          <DialogContent dividers>
-            <Typography>
-              ¿Estás seguro que querés eliminar esta publicación?
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setOpenConfirm(false)}>Cancelar</Button>
-            <Button onClick={() => handleDelete(deletingId)} variant="contained" color="error">
-              Eliminar
-            </Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* Modal de Error */}
-        <Dialog
-          open={openErrorModal}
-          onClose={() => setOpenErrorModal(false)}
-          maxWidth="xs"
-          fullWidth
-        >
-          <DialogTitle
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            Error
-            <IconButton onClick={() => setOpenErrorModal(false)}>
-              <CloseIcon />
-            </IconButton>
-          </DialogTitle>
-          <DialogContent dividers>
-            <Typography>{errorMessage}</Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setOpenErrorModal(false)} variant="contained">
-              Cerrar
-            </Button>
-          </DialogActions>
-        </Dialog>
+                    <IconButton
+                      size="small"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingId(pub.id);
+                        setForm({
+                          product: pub.product,
+                          price: pub.price,
+                          state: pub.state,
+                          discount: pub.discount,
+                          publicationDate: pub.publicationDate,
+                          publicationType: pub.publicationType,
+                        });
+                        setOpenForm(true);
+                      }}
+                    >
+                      <Edit fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                      size="small"
+                      color="error"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeletingId(pub.id);
+                        setOpenConfirm(true);
+                      }}
+                    >
+                      <Delete fontSize="small" />
+                    </IconButton>
+                  </Box>
+                </Paper>
+              </Grid>
+            ))}
+          </Grid>
+        </Paper>
       </Box>
+
+      {/* Modal Crear/Editar */}
+      <Dialog
+        open={openForm}
+        onClose={() => setOpenForm(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          {editingId ? "Editar Publicación" : "Agregar Publicación"}
+          <IconButton onClick={() => setOpenForm(false)}>
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers>
+          <TextField
+            select
+            label="Producto"
+            name="product"
+            value={form.product?.id || ""}
+            onChange={(e) => {
+              const selected = products.find((p) => p.id === e.target.value);
+              setForm({ ...form, product: selected });
+            }}
+            fullWidth
+            margin="dense"
+            disabled={!!editingId}
+          >
+            {products.map((p) => (
+              <MenuItem key={p.id} value={p.id}>
+                {p.productName}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            fullWidth
+            margin="dense"
+            label="Precio"
+            name="price"
+            type="number"
+            value={form.price}
+            onChange={handleChange}
+          />
+          <TextField
+            fullWidth
+            margin="dense"
+            label="Descuento (%)"
+            name="discount"
+            type="number"
+            value={form.discount}
+            onChange={handleChange}
+          />
+          <TextField
+            fullWidth
+            margin="dense"
+            label="Tipo de Publicación"
+            name="publicationType"
+            value={form.publicationType}
+            onChange={handleChange}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenForm(false)}>Cancelar</Button>
+          <Button onClick={handleSubmit} variant="contained">
+            Guardar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Modal Confirmación de Eliminación */}
+      <Dialog
+        open={openConfirm}
+        onClose={() => setOpenConfirm(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          Eliminar Publicación
+          <IconButton onClick={() => setOpenConfirm(false)}>
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Typography>
+            ¿Estás seguro que querés eliminar esta publicación?
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenConfirm(false)}>Cancelar</Button>
+          <Button onClick={() => handleDelete(deletingId)} variant="contained" color="error">
+            Eliminar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Modal de Error */}
+      <Dialog
+        open={openErrorModal}
+        onClose={() => setOpenErrorModal(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          Error
+          <IconButton onClick={() => setOpenErrorModal(false)}>
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Typography>{errorMessage}</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenErrorModal(false)} variant="contained">
+            Cerrar
+          </Button>
+        </DialogActions>
+      </Dialog>
     </ThemeProvider>
   );
 };

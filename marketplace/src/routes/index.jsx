@@ -10,6 +10,7 @@ import ProductDetail from "../pages/ProductDetail";
 import PublicationDetail from "../pages/PublicationDetail";
 import FavoritesGallery from "../pages/FavoritesGallery";
 import AuthorProfile from "../pages/AuthorProfile";
+import Landing from "../pages/Landing";
 
 import Inventory from "../pages/Inventory";
 import Record from "../pages/Record";
@@ -31,6 +32,7 @@ const AppRoutes = () => {
         <Route path="/product/:id" element={<ProductDetail />} />
         <Route path="/publication/:id" element={<PublicationDetail />} />
         <Route path="/authors" element={<AuthorProfile />} />
+        <Route path="/landing" element={<Landing />} />
   <Route path="/register" element={<Register />} />
   <Route path="/support" element={<Suport />} />
   <Route path="/suport" element={<Suport />} />

@@ -82,67 +82,54 @@ export default function Record() {
 
   return (
     <ThemeProvider theme={theme}>
-      <Paper sx={{ width: "90%", m: "auto", mt: 4, p: 4, mb: 10  }}>
-          <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-              <Typography variant="h5" color="primary">
-                  <u>Historial de Compras</u>
-              </Typography>
-          </Box>
-        <DataGrid
-          columns={columns}
-          rows={purchases}
+      <Box
+        sx={{
+          minHeight: "100vh",
+          backgroundColor: theme.palette.background.default,
+          pt: 4, // mismo espacio superior que Inventory/Gallery
+          px: 3,
+        }}
+      >
+        <Paper
+          elevation={3}
           sx={{
-            border: `1px solid ${theme.palette.primary.main}`,
-            color: theme.palette.text.primary,
-            borderTopLeftRadius: "12px",
-            borderTopRightRadius: "12px",
-            overflow: "hidden",
-            mb: 2,
-            height: 475,
-            "& .MuiDataGrid-cell": {
-              justifyContent: "center",
-              alignItems: "center",
-              borderRight: `1px solid ${theme.palette.primary.main}`,
-              borderLeft: `1px solid ${theme.palette.primary.main}`,
-              borderBottom: `1px solid ${theme.palette.primary.main}`,
-              display: "flex",
-              fontSize: "15px",
-            },
-            "& .MuiDataGrid-columnHeaders": {
-              borderRight: `1px solid ${theme.palette.primary.main}`,
-              borderLeft: `1px solid ${theme.palette.primary.main}`,
-              borderBottom: `1px solid ${theme.palette.primary.main}`,
-              borderTop: `1px solid ${theme.palette.primary.main}`,
-              borderTopLeftRadius: "12px",
-              borderTopRightRadius: "12px",
-              overflow: "hidden",
-              fontWeight: "bold",
-              fontSize: "20px",
-              textAlign: "center",
+            p: 4,
+            borderRadius: 3,
+            width: "100%",
+            maxWidth: 1280,
+            mx: "auto",
+            mt: 4,
+            textAlign: "center",
+          }}
+        >
+          <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+            <Typography variant="h4" fontWeight="bold" color="text.primary">
+              Historial de Compras
+            </Typography>
+            {/* ...si necesitas acciones a la derecha, agrégalas aquí... */}
+          </Box>
 
-            },
-            "& .MuiDataGrid-columnHeader": {
-              backgroundColor: theme.palette.grey[200],
-              borderRight: `1px solid ${theme.palette.primary.main}`,
-              borderLeft: `1px solid ${theme.palette.primary.main}`,
-              borderTop: `1px solid ${theme.palette.primary.main}`,
-              borderBottom: `1px solid ${theme.palette.primary.main}`,
-          },
-            "& .MuiDataGrid-columnHeaderTitle": {
-              textAlign: "center",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-            },
-          }}
-          disableColumnMenu
-          disableRowSelectionOnClick
-          initialState={{
-            pagination: { paginationModel: { pageSize: 5, page: 0 } },
-          }}
-          pageSizeOptions={[5, 10]}
-        />
-      </Paper>
+          <DataGrid
+            columns={columns}
+            rows={purchases}
+            sx={{
+              borderRadius: 2,
+              border: `1px solid ${theme.palette.divider}`,
+              "& .MuiDataGrid-columnHeaders": {
+                backgroundColor: theme.palette.grey[200],
+                fontWeight: "bold",
+              },
+            }}
+            disableColumnMenu
+            disableRowSelectionOnClick
+            initialState={{
+              pagination: { paginationModel: { pageSize: 5, page: 0 } },
+            }}
+            pageSizeOptions={[5, 10]}
+            autoHeight
+          />
+        </Paper>
+      </Box>
     </ThemeProvider>
   );
 }

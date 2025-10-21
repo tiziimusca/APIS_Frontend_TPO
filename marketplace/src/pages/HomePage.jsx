@@ -93,16 +93,25 @@ useEffect(() => {
 }, [paginaActual, publicationType, hasDiscount, price, minPrice]);
 
 useEffect(() => {
-  let result = publicaciones; 
+  let result = publicaciones;
 
+  // Filtro de descuento: solo publicaciones con descuento distinto de 0
+  if (hasDiscount) {
+    result = result.filter((pub) => Number(pub?.discount ?? 0) !== 0);
+  }
+
+  // Filtro de búsqueda por nombre o autor
   if (searchTerm) {
-    result = publicaciones.filter(pub =>
-      pub.productName && pub.productName.toLowerCase().includes(searchTerm.toLowerCase()) || pub.authorName && pub.authorName.toLowerCase().includes(searchTerm.toLowerCase())
+    const term = searchTerm.toLowerCase();
+    result = result.filter(
+      (pub) =>
+        (pub.productName && pub.productName.toLowerCase().includes(term)) ||
+        (pub.authorName && pub.authorName.toLowerCase().includes(term))
     );
   }
-  setFilteredPublications(result);
 
-}, [searchTerm, publicaciones]);
+  setFilteredPublications(result);
+}, [searchTerm, publicaciones, hasDiscount]);
 
   // Función para cambiar de página
   const paginate = (event, pageNumber) => {
@@ -128,102 +137,118 @@ useEffect(() => {
 
    return (
     <ThemeProvider theme={theme}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', alignItems: 'center', justifyContent: 'center', mt: 4 }}>
+      <Box
+        sx={{
+          minHeight: '100vh',
+          backgroundColor: theme.palette.background.default,
+          pt: 4,
+          px: 3,
+        }}
+      >
         <Paper
-          component="form"
-          onSubmit={(e) => e.preventDefault()} // evitamos submit por defecto
+          elevation={3}
           sx={{
-            p: '6px 8px',
-            display: 'flex',
-            alignItems: 'center',
-            width: { xs: '92%', sm: 560 },
-            maxWidth: 800,
-            borderRadius: 6,
-            boxShadow: '0 6px 20px rgba(16,24,40,0.08)',
-            bgcolor: '#ffffff',
-            border: '1px solid rgba(0,0,0,0.06)'
+            p: 4,
+            borderRadius: 3,
+            width: '100%',
+            maxWidth: 1280,
+            mx: 'auto',
+            mt: 4,
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', px: 1 }}>
-            <SearchIcon color="action" />
-          </Box>
-
-          <InputBase
-            sx={{ ml: 1, flex: 1, fontSize: 16 }}
-            placeholder="Buscar producto, artista..."
-            inputProps={{ 'aria-label': 'busca un producto' }}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-
-          {/* botón para limpiar texto cuando hay contenido */}
-          {searchTerm ? (
-            <IconButton
-              aria-label="clear"
-              onClick={() => setSearchTerm('')}
-              sx={{ p: 1 }}
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 3 }}>
+            <Paper
+              component="form"
+              onSubmit={(e) => e.preventDefault()}
+              sx={{
+                p: '6px 8px',
+                display: 'flex',
+                alignItems: 'center',
+                width: { xs: '100%', sm: 560 },
+                maxWidth: 800,
+                borderRadius: 6,
+                boxShadow: '0 6px 20px rgba(16,24,40,0.08)',
+                bgcolor: '#ffffff',
+                border: '1px solid rgba(0,0,0,0.06)'
+              }}
             >
-              <CloseIcon fontSize="small" />
-            </IconButton>
-          ) : null}
+              <Box sx={{ display: 'flex', alignItems: 'center', px: 1 }}>
+                <SearchIcon color="action" />
+              </Box>
 
-          <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
-
-          <IconButton
-            type="button"
-            sx={{ p: '8px 12px', ml: 0.5 }}
-            aria-label="search"
-            onClick={() => {
-              /* mantener la búsqueda reactiva por searchTerm (useEffect). Aquí podemos forzar pagina 1 */
-              setPagina(1);
-            }}
-          >
-            <SearchIcon color="primary" />
-          </IconButton>
-        </Paper>
-      </Box>
-      <Box sx={mainContainerSx}>
-        
-        <FilterPanel {...filterProps} sx={filtersColumnSx} />
-
-        <Box sx={{ flexGrow: 1, width: '100%' }}> 
-          <Box sx={{ maxWidth: '1200px', mx: 'auto', px: 2 }}>
-            
-            <Typography variant="h4" sx={{ color: "#222", mb: 3, fontWeight: 600 }}>
-              Obras de Arte
-            </Typography>
-
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
-              {filteredPublications.map((value) => (
-                console.log("Rendering CardPubli with id:", value.publicationId),
-                <Box
-                  key={value.publicationId}
-
-                  sx={{ width: { xs: '100%', sm: 'calc(50% - 12px)', md: 'calc(33.333% - 16px)' } }}
-                >
-                <CardPubli 
-                    publicationId={value.publicationId}
-                    artist={value.authorName || "Artista Desconocido"}
-                    productName={value.productName || "Sin Título"}
-                    image={value.productPicture || 'https://via.placeholder.com/400x300?text=Sin+Imagen'}
-                    price={value.price}
-                    discount={value.discount || 0}  
-                  />
-                </Box>
-              ))}
-            </Box>
-
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
-              <Pagination 
-                count={totalPages} 
-                page={paginaActual} 
-                variant="outlined" 
-                color="primary" 
-                onChange={paginate} 
+              <InputBase
+                sx={{ ml: 1, flex: 1, fontSize: 16 }}
+                placeholder="Buscar producto, artista..."
+                inputProps={{ 'aria-label': 'busca un producto' }}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
               />
+
+              {/* botón para limpiar texto cuando hay contenido */}
+              {searchTerm ? (
+                <IconButton
+                  aria-label="clear"
+                  onClick={() => setSearchTerm('')}
+                  sx={{ p: 1 }}
+                >
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              ) : null}
+
+              <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+
+              <IconButton
+                type="button"
+                sx={{ p: '8px 12px', ml: 0.5 }}
+                aria-label="search"
+                onClick={() => {
+                  /* mantener la búsqueda reactiva por searchTerm (useEffect). Aquí podemos forzar pagina 1 */
+                  setPagina(1);
+                }}
+              >
+                <SearchIcon color="primary" />
+              </IconButton>
+            </Paper>
+          </Box>
+          <Box sx={{ display: 'flex', gap: 4 }}>
+            <FilterPanel {...filterProps} sx={filtersColumnSx} />
+            <Box sx={{ flexGrow: 1 }}>
+              <Typography variant="h4" sx={{ color: "#222", mb: 3, fontWeight: 600 }}>
+                Obras de Arte
+              </Typography>
+
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
+                {filteredPublications.map((value) => (
+                  console.log("Rendering CardPubli with id:", value.publicationId),
+                  <Box
+                    key={value.publicationId}
+
+                    sx={{ width: { xs: '100%', sm: 'calc(50% - 12px)', md: 'calc(33.333% - 16px)' } }}
+                  >
+                  <CardPubli 
+                      publicationId={value.publicationId}
+                      artist={value.authorName || "Artista Desconocido"}
+                      productName={value.productName || "Sin Título"}
+                      image={value.productPicture || 'https://via.placeholder.com/400x300?text=Sin+Imagen'}
+                      price={value.price}
+                      discount={value.discount || 0}  
+                    />
+                  </Box>
+                ))}
+              </Box>
+
+              <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+                <Pagination 
+                  count={totalPages} 
+                  page={paginaActual} 
+                  variant="outlined" 
+                  color="primary" 
+                  onChange={paginate} 
+                />
+              </Box>
             </Box>
           </Box>
-        </Box>
+        </Paper>
       </Box>
     </ThemeProvider>
   );

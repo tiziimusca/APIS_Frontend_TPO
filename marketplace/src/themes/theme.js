@@ -3,34 +3,31 @@ import { createTheme } from '@mui/material/styles';
 const theme = createTheme({
   palette: {
     primary: {
-      main: '#461339ff',
-      light: '#e3f2fd',
+      main: '#7c444f', // Asegurate que este sea el color que querés
     },
     secondary: {
-      main: '#0288d1',
+      main: '#9f5255',
     },
     error: {
-      main: '#e53935',
+      main: '#e16a54',
     },
-    success: {
-      main: '#43a047',
-      light: '#e8f5e9',
+    warning: {
+      main: '#f39e60',
     },
     background: {
-      default: '#f7f9fb',
-      paper: '#fff',
+      default: '#f0d4c0ff',
+      paper: '#ffffff',
     },
     text: {
-      primary: '#222',
-      secondary: '#888',
+      primary: '#222222',
+      secondary: '#888888',
     },
   },
-  shape: {
-    borderRadius: 12,
-  },
   typography: {
+    fontFamily: '"Lora", "Roboto", "Helvetica", "Arial", sans-serif',
     fontWeightBold: 700,
     fontWeightMedium: 600,
+  
   },
 })
 
