@@ -21,7 +21,8 @@ export default function Navbar() {
       const payload = jwtDecode(user.access_token)
       return {
         role: payload.role || null,
-        profilePhoto: user.image || null
+        // Priorizar foto actualizada del contexto sobre la del token
+        profilePhoto: user.prophilePhoto || user.image || null
       }
     } catch (error) {
       console.error('Error al decodificar token:', error)

@@ -31,6 +31,7 @@ import { getUserById, patchUser } from '../services/userService';
 import { getInventoriesByUserId } from '../services/inventoryService';
 import { getCommentsByUserId } from '../services/commentService';
 import { getPublicationById } from '../services/publicationService';
+import { useAuth } from '../contexts/AuthContext';
 
 // Utilidades simples
 const sortCommentsDesc = (comments=[]) =>
@@ -134,6 +135,7 @@ const HighlightedReviews = ({ comments }) => (
 // 🧠 PÁGINA PRINCIPAL
 const Profile = () => {
   const { id } = useParams();
+  const { updateUser } = useAuth();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -145,6 +147,12 @@ const Profile = () => {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({ name: '', surname: '', email: '', birthDate: '' });
+  // Photo upload state
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [photoError, setPhotoError] = useState('');
+  const [photoSaving, setPhotoSaving] = useState(false);
   // Obtener usuario autenticado
   const token = localStorage.getItem('token');
   const decoded = token ? jwtDecode(token) : {};
@@ -223,6 +231,125 @@ const Profile = () => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  // -------- Profile Photo Upload --------
+  const openPhotoDialog = () => {
+    setPhotoFile(null);
+    setPhotoPreview('');
+    setPhotoError('');
+    setPhotoOpen(true);
+  };
+
+  const closePhotoDialog = () => {
+    if (photoSaving) return;
+    setPhotoOpen(false);
+  };
+
+  const handlePhotoFileChange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    // Validaciones básicas: tipo y tamaño (máx 3MB)
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+      setPhotoError('Formato inválido. Usa JPG, PNG o WEBP.');
+      setPhotoFile(null);
+      setPhotoPreview('');
+      return;
+    }
+    const maxBytes = 3 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      setPhotoError('La imagen supera los 3MB. Por favor, elige otra.');
+      setPhotoFile(null);
+      setPhotoPreview('');
+      return;
+    }
+    setPhotoError('');
+    setPhotoFile(file);
+    const url = URL.createObjectURL(file);
+    setPhotoPreview(url);
+  };
+
+  const fileToDataUrl = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  // Comprimir y redimensionar imagen para evitar exceder límite de columna DB
+  const compressImage = (file, maxWidth = 400, quality = 0.8) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+        
+        // Redimensionar proporcionalmente si excede maxWidth
+        if (width > maxWidth) {
+          height = (height * maxWidth) / width;
+          width = maxWidth;
+        }
+        
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        
+        // Convertir a base64 con calidad ajustada
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error('Error al comprimir imagen'));
+              return;
+            }
+            const compressedReader = new FileReader();
+            compressedReader.onload = () => resolve(compressedReader.result);
+            compressedReader.onerror = reject;
+            compressedReader.readAsDataURL(blob);
+          },
+          file.type,
+          quality
+        );
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  const handleSavePhoto = async () => {
+    if (!photoFile) {
+      setPhotoError('Seleccioná una imagen primero.');
+      return;
+    }
+    try {
+      setPhotoSaving(true);
+      const targetId = user.id || user.userId;
+      // Comprimir imagen antes de convertir a base64 para evitar exceder límite de columna DB
+      // maxWidth=400px, quality=0.8 produce ~50-150KB en base64 (cabe en VARCHAR(65535) o TEXT)
+      const dataUrl = await compressImage(photoFile, 400, 0.8);
+      const updated = await patchUser(targetId, { prophilePhoto: dataUrl });
+      const newPhotoUrl = updated?.prophilePhoto || dataUrl;
+      setUser(updated || { ...user, prophilePhoto: newPhotoUrl });
+      
+      // Actualizar el contexto de autenticación si estamos en nuestro propio perfil
+      if (isOwnProfile) {
+        updateUser({ image: newPhotoUrl, prophilePhoto: newPhotoUrl });
+      }
+      
+      setPhotoOpen(false);
+    } catch (err) {
+      console.error(err);
+      setPhotoError('No se pudo actualizar la foto.');
+    } finally {
+      setPhotoSaving(false);
+      // Liberar URL temporal si existe
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    }
+  };
+
   const validate = () => {
     if (!formData.name.trim()) return 'El nombre es requerido';
     if (!formData.surname.trim()) return 'El apellido es requerido';
@@ -268,7 +395,8 @@ const Profile = () => {
           <ProfileHeader user={user} />
           {isOwnProfile && (
             <Box mb={2}>
-              <Button variant="contained" color="primary" onClick={openEdit}>Editar perfil</Button>
+              <Button variant="contained" color="primary" onClick={openEdit} sx={{ mr: 1 }}>Editar perfil</Button>
+              <Button variant="outlined" onClick={openPhotoDialog}>Cambiar foto</Button>
             </Box>
           )}
           {latestComment ? (
@@ -341,6 +469,28 @@ const Profile = () => {
         <DialogActions>
           <Button onClick={() => setEditOpen(false)} disabled={saving}>Cancelar</Button>
           <Button onClick={handleSave} variant="contained" disabled={saving}>{saving ? 'Guardando...' : 'Guardar'}</Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Upload Profile Photo Dialog */}
+      <Dialog open={photoOpen} onClose={closePhotoDialog} fullWidth maxWidth="xs">
+        <DialogTitle>Cambiar foto de perfil</DialogTitle>
+        <DialogContent>
+          <Box display="flex" flexDirection="column" alignItems="center" gap={2} sx={{ mt: 1 }}>
+            <Avatar src={photoPreview || user.prophilePhoto} sx={{ width: 120, height: 120 }} />
+            <Button component="label" variant="outlined">
+              Elegir imagen
+              <input type="file" accept="image/*" hidden onChange={handlePhotoFileChange} />
+            </Button>
+            <Typography variant="body2" color="text.secondary">JPG/PNG/WEBP, máx. 3MB</Typography>
+            {photoError && <Typography color="error">{photoError}</Typography>}
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closePhotoDialog} disabled={photoSaving}>Cancelar</Button>
+          <Button onClick={handleSavePhoto} variant="contained" disabled={photoSaving || !photoFile}>
+            {photoSaving ? 'Guardando...' : 'Guardar'}
+          </Button>
         </DialogActions>
       </Dialog>
     </ThemeProvider>

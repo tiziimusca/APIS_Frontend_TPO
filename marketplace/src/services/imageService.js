@@ -4,7 +4,9 @@ import api from './api';
 export const createImage = (file, productId) => {
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('productId', productId);
+  if (productId !== undefined && productId !== null) {
+    formData.append('productId', productId);
+  }
 
   return api.post('/images', formData, {
     headers: {

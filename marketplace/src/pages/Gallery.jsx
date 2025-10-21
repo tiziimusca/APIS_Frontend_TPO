@@ -37,7 +37,10 @@ import {
   getProductsByPictureState,
 } from '../services/productService';
 import { getAllAuthors } from '../services/authorService';
+import { createImage } from '../services/imageService';
 import { jwtDecode } from 'jwt-decode';
+import DeleteIcon from '@mui/icons-material/Delete';
+import ImageIcon from '@mui/icons-material/Image';
  
 const Gallery = () => {
   const navigate = useNavigate();
@@ -73,6 +76,11 @@ const Gallery = () => {
   const [authors, setAuthors] = useState([]);
   const [authorsLoading, setAuthorsLoading] = useState(false);
   const [selectedAuthor, setSelectedAuthor] = useState(null);
+
+  // Imágenes para subir
+  const [imageFiles, setImageFiles] = useState([]);
+  const [imagePreviews, setImagePreviews] = useState([]);
+  const [uploadingImages, setUploadingImages] = useState(false);
 
   // Detectar rol del usuario
   const token = localStorage.getItem('token');
@@ -151,6 +159,8 @@ const Gallery = () => {
       authorId: '',
     });
     setSelectedAuthor(null);
+    setImageFiles([]);
+    setImagePreviews([]);
     setFormError('');
     
     const loadAuthors = async () => {
@@ -179,6 +189,48 @@ const Gallery = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleImageSelect = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    // Validar tipo y tamaño
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    const maxSize = 5 * 1024 * 1024; // 5MB por imagen
+    
+    const validFiles = files.filter(file => {
+      if (!validTypes.includes(file.type)) {
+        setFormError(`Archivo ${file.name} tiene formato inválido. Usa JPG, PNG o WEBP.`);
+        return false;
+      }
+      if (file.size > maxSize) {
+        setFormError(`Archivo ${file.name} supera los 5MB.`);
+        return false;
+      }
+      return true;
+    });
+
+    if (validFiles.length === 0) return;
+
+    // Agregar archivos a la lista
+    setImageFiles(prev => [...prev, ...validFiles]);
+
+    // Crear previsualizaciones
+    validFiles.forEach(file => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreviews(prev => [...prev, { file: file.name, url: reader.result }]);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    setFormError('');
+  };
+
+  const handleRemoveImage = (index) => {
+    setImageFiles(prev => prev.filter((_, i) => i !== index));
+    setImagePreviews(prev => prev.filter((_, i) => i !== index));
+  };
+
   const validate = () => {
     if (!formData.productName.trim()) return 'El nombre del producto es requerido';
     if (!formData.description.trim()) return 'La descripción es requerida';
@@ -188,6 +240,7 @@ const Gallery = () => {
     if (!formData.pictureState.trim()) return 'El estado es requerido';
     if (!formData.authorId || isNaN(Number(formData.authorId)) || Number(formData.authorId) <= 0) 
       return 'Debe seleccionar un autor';
+    if (imageFiles.length === 0) return 'Debe cargar al menos una imagen';
     return '';
   };
 
@@ -201,6 +254,7 @@ const Gallery = () => {
     setSaving(true);
     setFormError('');
     try {
+      // 1. Crear el producto primero
       const payload = {
         productName: formData.productName,
         description: formData.description,
@@ -210,15 +264,29 @@ const Gallery = () => {
         pictureState: formData.pictureState,
         authorId: Number(formData.authorId),
       };
-      await createProduct(payload);
+      const createdProduct = await createProduct(payload);
+      
+      // Obtener el productId del producto recién creado
+      const productId = createdProduct?.productId || createdProduct?.id;
+      
+      if (!productId) {
+        throw new Error('No se obtuvo el ID del producto creado');
+      }
+
+      // 2. Subir las imágenes al bucket asociándolas al producto
+      setUploadingImages(true);
+      const uploadPromises = imageFiles.map(file => createImage(file, productId));
+      await Promise.all(uploadPromises);
+      
       closeCreate();
       setPage(0);
       fetchProducts();
     } catch (error) {
       console.error(error);
-      setFormError('Error al crear el producto');
+      setFormError(error.message || 'Error al crear el producto');
     } finally {
       setSaving(false);
+      setUploadingImages(false);
     }
   };
 
@@ -488,12 +556,84 @@ const Gallery = () => {
               <option value="approved">Aprobado</option>
               <option value="rejected">Rechazado</option>
             </TextField>
+
+            {/* Selector de imágenes */}
+            <Box sx={{ mt: 2 }}>
+              <Button
+                variant="outlined"
+                component="label"
+                startIcon={<ImageIcon />}
+                fullWidth
+              >
+                Seleccionar imágenes
+                <input
+                  type="file"
+                  hidden
+                  multiple
+                  accept="image/*"
+                  onChange={handleImageSelect}
+                />
+              </Button>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                JPG/PNG/WEBP, máx. 5MB por imagen
+              </Typography>
+            </Box>
+
+            {/* Previsualizaciones */}
+            {imagePreviews.length > 0 && (
+              <Box sx={{ mt: 2 }}>
+                <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                  Imágenes seleccionadas ({imagePreviews.length})
+                </Typography>
+                <Grid container spacing={1}>
+                  {imagePreviews.map((preview, index) => (
+                    <Grid item xs={4} key={index}>
+                      <Box sx={{ position: 'relative' }}>
+                        <Box
+                          component="img"
+                          src={preview.url}
+                          alt={`Preview ${index + 1}`}
+                          sx={{
+                            width: '100%',
+                            height: 100,
+                            objectFit: 'cover',
+                            borderRadius: 1,
+                            border: '1px solid',
+                            borderColor: 'divider'
+                          }}
+                        />
+                        <IconButton
+                          size="small"
+                          onClick={() => handleRemoveImage(index)}
+                          sx={{
+                            position: 'absolute',
+                            top: 4,
+                            right: 4,
+                            bgcolor: 'background.paper',
+                            '&:hover': { bgcolor: 'error.light' }
+                          }}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Box>
+                    </Grid>
+                  ))}
+                </Grid>
+              </Box>
+            )}
+
             {formError && <Typography color="error" sx={{ mt: 1 }}>{formError}</Typography>}
+            {uploadingImages && (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 2 }}>
+                <CircularProgress size={20} />
+                <Typography variant="body2">Subiendo imágenes...</Typography>
+              </Box>
+            )}
           </DialogContent>
           <DialogActions>
-            <Button onClick={closeCreate}>Cancelar</Button>
-            <Button onClick={handleCreate} variant="contained" disabled={saving}>
-              {saving ? 'Guardando...' : 'Crear'}
+            <Button onClick={closeCreate} disabled={saving}>Cancelar</Button>
+            <Button onClick={handleCreate} variant="contained" disabled={saving || uploadingImages}>
+              {saving ? 'Creando...' : 'Crear'}
             </Button>
           </DialogActions>
         </Dialog>

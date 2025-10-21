@@ -20,6 +20,8 @@ import {
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -33,6 +35,7 @@ const ProductDetail = () => {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   // Edición
   const [editOpen, setEditOpen] = useState(false);
@@ -78,6 +81,11 @@ const ProductDetail = () => {
     };
     if (id) fetchProduct();
   }, [id]);
+
+  // Reiniciar índice de imagen al cambiar de producto
+  useEffect(() => {
+    setCurrentImageIndex(0);
+  }, [product?.imageUrls]);
 
   // Abrir modal de edición
   const openEdit = () => {
@@ -214,12 +222,87 @@ const ProductDetail = () => {
     <ThemeProvider theme={theme}>
       <Container maxWidth="md" sx={{ mt: 5 }}>
         <Card>
-          <CardMedia
-            component="img"
-            height="400"
-            image={product.imageUrls?.[0] || 'https://via.placeholder.com/600x400?text=Sin+Imagen'}
-            alt={product.productName}
-          />
+          {/* Visor de imágenes con carrusel simple */}
+          <Box sx={{ position: 'relative' }}>
+            <CardMedia
+              component="img"
+              height="400"
+              image={(product.imageUrls && product.imageUrls[currentImageIndex]) || product.imageUrls?.[0] || 'https://via.placeholder.com/600x400?text=Sin+Imagen'}
+              alt={`${product.productName} - imagen ${currentImageIndex + 1}`}
+              sx={{ objectFit: 'cover' }}
+            />
+
+            {/* Controles anterior/siguiente */}
+            {(product.imageUrls?.length || 0) > 1 && (
+              <>
+                <IconButton
+                  aria-label="Imagen anterior"
+                  onClick={() => setCurrentImageIndex((prev) => {
+                    const total = product.imageUrls?.length || 1;
+                    return (prev - 1 + total) % total;
+                  })}
+                  sx={{
+                    position: 'absolute',
+                    top: '50%',
+                    left: 8,
+                    transform: 'translateY(-50%)',
+                    bgcolor: 'rgba(0,0,0,0.4)',
+                    color: 'white',
+                    '&:hover': { bgcolor: 'rgba(0,0,0,0.6)' },
+                  }}
+                  size="large"
+                >
+                  <ChevronLeftIcon />
+                </IconButton>
+                <IconButton
+                  aria-label="Imagen siguiente"
+                  onClick={() => setCurrentImageIndex((prev) => {
+                    const total = product.imageUrls?.length || 1;
+                    return (prev + 1) % total;
+                  })}
+                  sx={{
+                    position: 'absolute',
+                    top: '50%',
+                    right: 8,
+                    transform: 'translateY(-50%)',
+                    bgcolor: 'rgba(0,0,0,0.4)',
+                    color: 'white',
+                    '&:hover': { bgcolor: 'rgba(0,0,0,0.6)' },
+                  }}
+                  size="large"
+                >
+                  <ChevronRightIcon />
+                </IconButton>
+              </>
+            )}
+          </Box>
+
+          {/* Miniaturas */}
+          {(product.imageUrls?.length || 0) > 1 && (
+            <Box sx={{ px: 2, pb: 2, pt: 1 }}>
+              <Grid container spacing={1}>
+                {product.imageUrls.map((url, idx) => (
+                  <Grid item key={idx}>
+                    <Box
+                      component="img"
+                      src={url}
+                      alt={`Miniatura ${idx + 1}`}
+                      onClick={() => setCurrentImageIndex(idx)}
+                      sx={{
+                        width: 72,
+                        height: 72,
+                        objectFit: 'cover',
+                        borderRadius: 1,
+                        cursor: 'pointer',
+                        border: '2px solid',
+                        borderColor: idx === currentImageIndex ? 'primary.main' : 'divider',
+                      }}
+                    />
+                  </Grid>
+                ))}
+              </Grid>
+            </Box>
+          )}
           <CardContent>
               <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
                 <Typography variant="h3" sx={{ flexGrow: 1 }}>
