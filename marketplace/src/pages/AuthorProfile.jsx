@@ -27,84 +27,125 @@ import {
 import RefreshIcon from '@mui/icons-material/Refresh';
 import EditIcon from '@mui/icons-material/Edit';
 import AddIcon from '@mui/icons-material/Add';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import theme from '../themes/theme';
 import { getAllAuthors, createAuthor, updateAuthor, deleteAuthor, getAuthorByName, getAuthorsByNationality } from '../services/authorService';
+import { getProductsByName } from '../services/productService';
 import { jwtDecode } from 'jwt-decode';
 
 // util simple para normalizar strings
 const normalize = (s='') => s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 
 // 🧩 Componente para mostrar cada autor
-const AuthorCard = ({ author, onEdit, canEdit, canDelete, onDelete }) => (
-  <Paper elevation={2} sx={{ p: 3, mb: 4, borderRadius: 2, position:'relative' }}>
-    {canEdit && (
-      <IconButton size="small" sx={{ position:'absolute', top:8, right:40 }} onClick={() => onEdit(author)}>
-        <EditIcon fontSize="small" />
-      </IconButton>
-    )}
-    {canDelete && (
-      <IconButton size="small" color="error" sx={{ position:'absolute', top:8, right:8 }} onClick={() => onDelete(author)}>
-        <span style={{fontWeight:'bold'}}>🗑️</span>
-      </IconButton>
-    )}
-    <Box display="flex" alignItems="center" mb={2}>
-      <Avatar sx={{ width: 64, height: 64, mr: 2 }}>
-        {author.name?.charAt(0)}
-      </Avatar>
-      <Box>
-        <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-          {author.name} {author.surname}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {author.bio}
-        </Typography>
-        <Typography variant="body2">
-          Nacionalidad: {author.nationality}
-        </Typography>
-        <Typography variant="body2">
-          Lugar de nacimiento: {author.birthPlace}
-        </Typography>
-        <Typography variant="body2">
-          Fecha de nacimiento: {author.birthDate ? new Date(author.birthDate).toLocaleDateString() : '-'}
-        </Typography>
-        {author.deathDate && (
-          <Typography variant="body2">
-            Fecha de fallecimiento: {new Date(author.deathDate).toLocaleDateString()}
+const AuthorCard = ({ author, onEdit, canEdit, canDelete, onDelete }) => {
+  const navigate = useNavigate();
+  const [opening, setOpening] = useState(false);
+  const [errorOpen, setErrorOpen] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const handleOpenProduct = async (title) => {
+    try {
+      setOpening(true);
+      const res = await getProductsByName(title);
+      let list = res?.content ?? res ?? [];
+      if (!Array.isArray(list)) list = [list].filter(Boolean);
+      const found = list.find((p) => (p.productName || p.name) === title) || list[0];
+      const productId = found?.productId ?? found?.id;
+      if (productId) {
+        navigate(`/product/${productId}`);
+      } else {
+        setErrorMsg('No se encontró el producto.');
+        setErrorOpen(true);
+      }
+    } catch (e) {
+      console.error('Error localizando producto por nombre:', e);
+      setErrorMsg('No se pudo abrir el producto.');
+      setErrorOpen(true);
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  return (
+    <Paper elevation={2} sx={{ p: 3, mb: 4, borderRadius: 2, position:'relative' }}>
+      {canEdit && (
+        <IconButton size="small" sx={{ position:'absolute', top:8, right:40 }} onClick={() => onEdit(author)}>
+          <EditIcon fontSize="small" />
+        </IconButton>
+      )}
+      {canDelete && (
+        <IconButton size="small" color="error" sx={{ position:'absolute', top:8, right:8 }} onClick={() => onDelete(author)}>
+          <span style={{fontWeight:'bold'}}>🗑️</span>
+        </IconButton>
+      )}
+      <Box display="flex" alignItems="center" mb={2}>
+        <Avatar sx={{ width: 64, height: 64, mr: 2 }}>
+          {author.name?.charAt(0)}
+        </Avatar>
+        <Box>
+          <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+            {author.name} {author.surname}
           </Typography>
-        )}
-        <Chip
-          label={`Obras publicadas: ${author.productNames?.length || 0}`}
-          color="primary"
-          size="small"
-          sx={{ mt: 1 }}
-        />
+          <Typography variant="body2" color="text.secondary">
+            {author.bio}
+          </Typography>
+          <Typography variant="body2">
+            Nacionalidad: {author.nationality}
+          </Typography>
+          <Typography variant="body2">
+            Lugar de nacimiento: {author.birthPlace}
+          </Typography>
+          <Typography variant="body2">
+            Fecha de nacimiento: {author.birthDate ? new Date(author.birthDate).toLocaleDateString() : '-'}
+          </Typography>
+          {author.deathDate && (
+            <Typography variant="body2">
+              Fecha de fallecimiento: {new Date(author.deathDate).toLocaleDateString()}
+            </Typography>
+          )}
+          <Chip
+            label={`Obras publicadas: ${author.productNames?.length || 0}`}
+            color="primary"
+            size="small"
+            sx={{ mt: 1 }}
+          />
+        </Box>
       </Box>
-    </Box>
-    {author.productNames?.length > 0 && <Divider sx={{ mb: 2 }} />}
-    {author.productNames?.length > 0 && (
-      <>
-        <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-          Obras destacadas
-        </Typography>
-        <List dense>
-          {author.productNames.map((title, index) => (
-            <ListItem key={index} disablePadding>
-              <ListItemText
-                primary={`${index + 1}. ${title}`}
-                secondary={
-                  <Link to={`/search?query=${encodeURIComponent(title)}`}>
-                    Ver producto
-                  </Link>
-                }
-              />
-            </ListItem>
-          ))}
-        </List>
-      </>
-    )}
-  </Paper>
-);
+      {author.productNames?.length > 0 && <Divider sx={{ mb: 2 }} />}
+      {author.productNames?.length > 0 && (
+        <>
+          <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
+            Obras destacadas
+          </Typography>
+          <List dense>
+            {author.productNames.map((title, index) => (
+              <ListItem key={index} disablePadding>
+                <ListItemText
+                  primary={`${index + 1}. ${title}`}
+                  secondary={
+                    <Button size="small" onClick={() => handleOpenProduct(title)} disabled={opening}>
+                      Ver producto
+                    </Button>
+                  }
+                />
+              </ListItem>
+            ))}
+          </List>
+        </>
+      )}
+      {/* Modal de error para navegación de producto */}
+      <Dialog open={errorOpen} onClose={() => setErrorOpen(false)}>
+        <DialogTitle>Error</DialogTitle>
+        <DialogContent>
+          <Typography>{errorMsg}</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setErrorOpen(false)} autoFocus>Aceptar</Button>
+        </DialogActions>
+      </Dialog>
+    </Paper>
+  );
+};
 
 const PAGE_SIZE = 200; // Traemos más autores de una sola vez para filtrar localmente
 

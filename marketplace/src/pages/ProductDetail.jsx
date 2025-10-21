@@ -336,7 +336,7 @@ const ProductDetail = () => {
                   <Typography variant="body2"><strong>Estado:</strong> {product.pictureState || 'N/A'}</Typography>
                 </Box>
               </Grid>
-              <Grid item xs={6} display="flex" flexDirection="column" alignItems="center" sx={{ pl: 10 }}>
+              <Grid item xs={6} display="flex" flexDirection="column" alignItems="center" sx={{ pl: 40 }}>
                 <Typography variant="h5" color="primary">Estado de la obra</Typography>
                 <Typography variant="h6" color="text.secondary">
                   {product.pictureState === 'pending' ? '⏳ Pendiente de validación' : 
