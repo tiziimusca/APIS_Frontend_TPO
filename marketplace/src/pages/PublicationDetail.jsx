@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Box,
   Typography,
@@ -14,6 +14,7 @@ import {
   DialogContent,
   DialogActions,
 } from "@mui/material";
+import { Chip } from "@mui/material";
 import {
   ArrowBackIos,
   ArrowForwardIos,
@@ -21,6 +22,7 @@ import {
   Favorite,
 } from "@mui/icons-material";
 import { useParams } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
 import theme from "../themes/theme";
 import { ThemeProvider } from "@mui/material/styles";
 import { getPublicationById } from "../services/publicationService";
@@ -42,6 +44,7 @@ import { getInventoryByUserAndProduct } from "../services/inventoryService";
 
 export default function PublicationDetail() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [pub, setPub] = useState(null);
   const [comentarios, setComentarios] = useState([]);
   const [index, setIndex] = useState(0);
@@ -57,14 +60,24 @@ export default function PublicationDetail() {
   const [userRole,setUserRole] = useState("");
   const [openModal, setOpenModal] = useState(false);
   const [cantidad, setCantidad] = useState(1);
-  const [cartCount, setCartCount] = useState(
-    parseInt(localStorage.getItem("cartCount")) || 0
-  );
   const [errorCantidad, setErrorCantidad] = useState("");
   const [openPurchaseModal, setOpenPurchaseModal] = useState(false);
   const [purchaseQuantity, setPurchaseQuantity] = useState(1);
   const [purchaseError, setPurchaseError] = useState("");
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+  const currentUserAvatar = user?.image || null;
+
+  // Precio con promoción (mismo criterio que CardPubli)
+  const { hasDiscount, finalPrice, percentDiscount, safePrice } = useMemo(() => {
+    const p = typeof pub?.price === 'number' && !Number.isNaN(pub?.price) ? pub.price : Number(pub?.price) || 0;
+    const d = typeof pub?.discount === 'number' && !Number.isNaN(pub?.discount) ? pub.discount : Number(pub?.discount) || 0;
+    const has = d > 0 && p > 0 && d < p;
+    const final = has ? Math.max(0, p - d) : p;
+    const percent = has ? Math.round((d / p) * 100) : 0;
+    return { hasDiscount: has, finalPrice: final, percentDiscount: percent, safePrice: p };
+  }, [pub?.price, pub?.discount]);
+
+  const currency = useMemo(() => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }), []);
 
   // intenta distintas variantes del nombre del autor hasta encontrar uno que devuelva resultado
   const fetchAuthorWithFallback = async (authorName) => {
@@ -184,6 +197,7 @@ export default function PublicationDetail() {
             texto: c.description,
             fecha: c.commentDate,
             esCritico: c.userRole === "CRITIC",
+            avatar: c.userImage || c.userPhoto || null,
           }));
           setComentarios(comentariosConUsuario);
         } catch (commentsError) {
@@ -242,10 +256,18 @@ export default function PublicationDetail() {
       const createdDate = nuevoComentario.commentDate ?? nuevoComentario.comment_date ?? currentDate;
       const createdText = nuevoComentario.description ?? commentData.description;
 
+      // Mostrar el mismo formato de nombre que el backend entrega en listados (nombre + apellido)
+      const displayName =
+        nuevoComentario.userName ??
+        (decoded.firstName && decoded.lastName
+          ? `${decoded.firstName} ${decoded.lastName}`
+          : decoded.name ?? decoded.sub ?? "Tú");
+
       const commentObj = {
         id: createdId ?? `temp-${Date.now()}`, // fallback temporal si backend no devuelve id
         userId: uid,
-        usuario: "Tú",
+        usuario: displayName,
+        avatar: currentUserAvatar || null,
         texto: createdText,
         fecha: createdDate,
         esCritico: urole === "CRITIC",
@@ -336,11 +358,15 @@ export default function PublicationDetail() {
       return;
     }
 
-    const nuevoTotal = cartCount + purchaseQuantity;
-    setCartCount(nuevoTotal);
-    localStorage.setItem("cartCount", nuevoTotal);
-    window.dispatchEvent(new Event("cartUpdated"));
+    // Simular localmente la resta de stock (sin llamar al backend)
+    setInventory((prev) => {
+      if (!prev) return prev;
+      const prevStock = Number(prev.stock ?? 0);
+      const newStock = Math.max(0, prevStock - Number(purchaseQuantity));
+      return { ...prev, stock: newStock };
+    });
 
+    // En esta etapa no persistimos carrito ni emitimos eventos globales
     handlePurchaseModalClose();
     setShowSuccessMessage(true);
     setTimeout(() => setShowSuccessMessage(false), 3000);
@@ -439,8 +465,23 @@ export default function PublicationDetail() {
             <Typography color="text.secondary">
               {author ? `${author.name || ''} ${author.surname || ''}` : 'Autor desconocido'}
             </Typography>
-            <Typography variant="h6" color="primary" mt={1}>
-              ${pub.price || 0}
+            <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+              <Typography variant="h6" color="primary" sx={{ fontWeight: 800 }}>
+                {currency.format(finalPrice)}
+              </Typography>
+              {hasDiscount && (
+                <Typography variant="body2" sx={{ textDecoration: 'line-through', color: 'text.secondary' }}>
+                  {currency.format(safePrice)}
+                </Typography>
+              )}
+              {hasDiscount && (
+                <Chip label={`${percentDiscount}% OFF`} color="secondary" size="small" />
+              )}
+            </Box>
+
+            <Typography variant="subtitle1" mt={2}>Stock</Typography>
+            <Typography color="text.secondary">
+              {inventory && inventory.stock != null ? Number(inventory.stock) : 'No disponible'}
             </Typography>
             {isLoggedIn && userRole !== 'CRITIC' &&(
               <Button
@@ -488,7 +529,11 @@ export default function PublicationDetail() {
                 bgcolor: c.esCritico ? "primary.light" : "background.paper",
               }}
             >
-              <Avatar>{c.usuario?.[0] || "?"}</Avatar>
+              <Avatar
+                src={c.avatar || (String(c.userId) === String(userId) ? currentUserAvatar : undefined)}
+              >
+                {!(c.avatar || (String(c.userId) === String(userId) && currentUserAvatar)) ? (c.usuario?.[0] || "?") : null}
+              </Avatar>
               <Box sx={{ flexGrow: 1 }}>
                 <Box display="flex" alignItems="center" gap={1}>
                   <Typography fontWeight="bold">{c.usuario}</Typography>

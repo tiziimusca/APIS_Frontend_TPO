@@ -158,10 +158,21 @@ const Profile = () => {
         const data = await getUserById(targetUserId);
         setUser(data);
 
-        // Inventario validado por usuario
-        const invRes = await getInventoriesByUserId(targetUserId);
-        const invList = invRes.content || invRes || [];
-        setInventory(invList);
+        // Inventario validado por usuario (404 => sin productos)
+        try {
+          const invRes = await getInventoriesByUserId(targetUserId);
+          const invList = invRes?.content || invRes || [];
+          setInventory(invList);
+        } catch (invErr) {
+          const status = invErr?.response?.status;
+          if (status === 404) {
+            // No hay inventario para este usuario
+            setInventory([]);
+          } else {
+            // Otros errores de inventario se propagan al error general
+            throw invErr;
+          }
+        }
         
         // Comentarios por usuario (reseñas)
         const commentsRes = await getCommentsByUserId(targetUserId, 0, 20);

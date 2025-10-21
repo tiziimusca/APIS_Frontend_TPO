@@ -34,7 +34,6 @@ export default function Suport() {
 	const whatsappNumber = '5491166262402'; // Formato internacional sin + ni espacios
 	const whatsappMessage = 'Hola, necesito ayuda con ArtMarket';
 
-	// Enlaces (sin usar window.*)
 	const mailtoHref = `mailto:${supportEmail}?subject=${encodeURIComponent('Consulta desde Centro de Ayuda')}`;
 	const whatsappHref = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
 

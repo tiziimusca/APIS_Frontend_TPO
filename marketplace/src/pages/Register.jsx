@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { register } from "../services/authService";
 
 import {
@@ -11,10 +12,15 @@ import {
   ToggleButtonGroup,
   Link,
 } from "@mui/material";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
 
 export const Register = () => {
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     name: "",
     surname: "",
@@ -26,6 +32,10 @@ export const Register = () => {
     role: "USER",
     verification: false,
   });
+
+  const [successOpen, setSuccessOpen] = useState(false);
+  const [errorOpen, setErrorOpen] = useState(false);
+  const [dialogMessage, setDialogMessage] = useState("");
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -54,8 +64,29 @@ export const Register = () => {
   e.preventDefault();
 
   if (form.password !== form.confirmPassword) {
-    alert("Las contraseñas no coinciden");
+    setDialogMessage("Las contraseñas no coinciden");
+    setErrorOpen(true);
     return;
+  }
+
+  // Validar edad mayor o igual a 18 años
+  if (form.birthDate) {
+    const birth = new Date(form.birthDate)
+    const today = new Date()
+    let age = today.getFullYear() - birth.getFullYear()
+    const m = today.getMonth() - birth.getMonth()
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+      age--
+    }
+    if (age < 18) {
+      setDialogMessage("Debes ser mayor de 18 años para registrarte.")
+      setErrorOpen(true)
+      return
+    }
+  } else {
+    setDialogMessage("La fecha de nacimiento es obligatoria.")
+    setErrorOpen(true)
+    return
   }
 
   const payload = {
@@ -73,12 +104,13 @@ export const Register = () => {
     console.log("Registrando usuario...", payload);
     const response = await register(payload);
     console.log("Usuario registrado:", response);
-
-    alert("Registro exitoso. Ahora podés iniciar sesión.");
-    window.location.href = "/login"; // redirigir
+    setDialogMessage("Registro exitoso. Ahora podés iniciar sesión.");
+    setSuccessOpen(true);
   } catch (err) {
     console.error("Error al registrar:", err);
-    alert("Ocurrió un error al registrarte.");
+    const msg = err?.response?.data?.message || "Ocurrió un error al registrarte.";
+    setDialogMessage(msg);
+    setErrorOpen(true);
   }
 };
 
@@ -228,6 +260,36 @@ export const Register = () => {
           </Typography>
         </Paper>
       </Box>
+        {/* Success Dialog */}
+        <Dialog open={successOpen} onClose={() => setSuccessOpen(false)} maxWidth="xs" fullWidth>
+          <DialogTitle>Registro exitoso</DialogTitle>
+          <DialogContent>
+            <Typography>{dialogMessage}</Typography>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setSuccessOpen(false)}>Cancelar</Button>
+            <Button
+              variant="contained"
+              onClick={() => {
+                setSuccessOpen(false);
+                navigate("/login");
+              }}
+            >
+              Ir a iniciar sesión
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Error Dialog */}
+        <Dialog open={errorOpen} onClose={() => setErrorOpen(false)} maxWidth="xs" fullWidth>
+          <DialogTitle>Error en el registro</DialogTitle>
+          <DialogContent>
+            <Typography color="error">{dialogMessage}</Typography>
+          </DialogContent>
+          <DialogActions>
+            <Button variant="contained" onClick={() => setErrorOpen(false)}>Aceptar</Button>
+          </DialogActions>
+        </Dialog>
     </ThemeProvider>
   );
 };

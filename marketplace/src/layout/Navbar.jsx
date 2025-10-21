@@ -170,9 +170,14 @@ export default function Navbar() {
                   transformOrigin={{ vertical: 'top', horizontal: 'right' }}
                 >
                   {userRole === 'USER' && (
-                    <MenuItem component={RouterLink} to="/profile" onClick={handleMenuClose}>
-                      Mi perfil
-                    </MenuItem>
+                    <>
+                      <MenuItem component={RouterLink} to="/profile" onClick={handleMenuClose}>
+                        Mi perfil
+                      </MenuItem>
+                      <MenuItem component={RouterLink} to="/my-publications" onClick={handleMenuClose}>
+                        Mis publicaciones
+                      </MenuItem>
+                    </>
                   )}
                   <MenuItem onClick={handleLogout}>Logout</MenuItem>
                 </Menu>

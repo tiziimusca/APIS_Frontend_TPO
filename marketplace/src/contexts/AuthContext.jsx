@@ -13,7 +13,8 @@ export const AuthProvider = ({ children }) => {
     if (token) {
       // Aquí podrías hacer una llamada para validar el token y obtener datos del usuario
       // Por ahora, asumimos que si hay token, está logueado
-      setUser({ token }); // Puedes expandir esto con más datos del usuario
+      // Alinear forma del objeto con la respuesta de authenticate (que expone access_token)
+      setUser({ access_token: token }); // Puedes expandir esto con más datos del usuario
     }
     setLoading(false);
   }, []);
