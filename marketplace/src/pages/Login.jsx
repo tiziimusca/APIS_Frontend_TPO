@@ -71,7 +71,7 @@ export const Login = () => {
             Bienvenido de nuevo
           </Typography>
           <Typography color="text.secondary" mt={1} mb={3}>
-            Ingresa con tu cuenta en Art Market.
+            Ingresa con tu cuenta en Artic.
           </Typography>
 
           {error && (
