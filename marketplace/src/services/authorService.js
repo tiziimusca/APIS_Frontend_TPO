@@ -1,6 +1,5 @@
 import api from './api';
 
-// ✅ POST /authors
 export const createAuthor = (authorData) => {
   return api.post('/authors', authorData)
     .then(res => res.data)
@@ -10,7 +9,6 @@ export const createAuthor = (authorData) => {
     });
 };
 
-// ✅ GET /authors/{id}
 export const getAuthorById = (id) => {
   return api.get(`/authors/${id}`)
     .then(res => res.data)
@@ -20,7 +18,6 @@ export const getAuthorById = (id) => {
     });
 };
 
-// ✅ GET /authors
 export const getAllAuthors = (page = 0, size = 10) => {
   return api.get(`/authors?page=${page}&size=${size}`)
     .then(res => res.data)
@@ -30,7 +27,6 @@ export const getAllAuthors = (page = 0, size = 10) => {
     });
 };
 
-// ✅ PUT /authors/{id}
 export const updateAuthor = (id, authorData) => {
   return api.put(`/authors/${id}`, authorData)
     .then(res => res.data)
@@ -40,7 +36,6 @@ export const updateAuthor = (id, authorData) => {
     });
 };
 
-// ✅ DELETE /authors/{id}
 export const deleteAuthor = (id) => {
   return api.delete(`/authors/${id}`)
     .then(res => res.data)
@@ -50,7 +45,6 @@ export const deleteAuthor = (id) => {
     });
 };
 
-// ✅ GET /authors/name/{name}
 export const getAuthorByName = (name) => {
   return api.get(`/authors/name/${name}`)
     .then(res => res.data)
@@ -60,7 +54,6 @@ export const getAuthorByName = (name) => {
     });
 };
 
-// ✅ GET /authors/nationality/{nationality}
 export const getAuthorsByNationality = (nationality) => {
   return api.get(`/authors/nationality/${nationality}`)
     .then(res => res.data)

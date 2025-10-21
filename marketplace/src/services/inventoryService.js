@@ -1,6 +1,5 @@
 import api from './api';
 
-// ✅ POST /inventory → no requiere JWT
 export const createInventory = (inventoryData) => {
   return api.post('/inventory', inventoryData)
     .then(res => res.data)
@@ -10,7 +9,6 @@ export const createInventory = (inventoryData) => {
     });
 };
 
-// ✅ GET /inventory/{id} → requiere JWT
 export const getInventoryById = (id) => {
   return api.get(`/inventory/${id}`)
     .then(res => res.data)
@@ -20,7 +18,6 @@ export const getInventoryById = (id) => {
     });
 };
 
-// ✅ GET /inventory → requiere JWT (ADMIN)
 export const getAllInventories = (page = 0, size = 10) => {
   return api.get(`/inventory?page=${page}&size=${size}`)
     .then(res => res.data)
@@ -30,7 +27,6 @@ export const getAllInventories = (page = 0, size = 10) => {
     });
 };
 
-// ✅ PUT /inventory/{id} → requiere JWT
 export const updateInventory = (id, inventoryData) => {
   return api.put(`/inventory/${id}`, inventoryData)
     .then(res => res.data)
@@ -40,7 +36,6 @@ export const updateInventory = (id, inventoryData) => {
     });
 };
 
-// ✅ DELETE /inventory/{id} → requiere JWT
 export const deleteInventory = (id) => {
   return api.delete(`/inventory/${id}`)
     .then(res => res.data)
@@ -50,7 +45,6 @@ export const deleteInventory = (id) => {
     });
 };
 
-// ✅ GET /inventory/user/{userId} → no requiere JWT
 export const getInventoriesByUserId = (userId) => {
   return api.get(`/inventory/user/${userId}`)
     .then(res => res.data)
@@ -60,7 +54,6 @@ export const getInventoriesByUserId = (userId) => {
     });
 };
 
-// ✅ GET /inventory/stock/asc → no requiere JWT
 export const getInventoriesByStockAsc = () => {
   return api.get('/inventory/stock/asc')
     .then(res => res.data)
@@ -70,7 +63,6 @@ export const getInventoriesByStockAsc = () => {
     });
 };
 
-// ✅ GET /inventory/stock/desc → no requiere JWT
 export const getInventoriesByStockDesc = () => {
   return api.get('/inventory/stock/desc')
     .then(res => res.data)
@@ -81,7 +73,6 @@ export const getInventoriesByStockDesc = () => {
 };
 
 export const getInventoryByUserAndProduct = (userId, productId) => {
-  // Obtener token desde localStorage (asegurarse que esté definido)
   const token = localStorage.getItem("token");
 
   return api

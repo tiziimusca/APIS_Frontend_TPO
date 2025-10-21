@@ -22,6 +22,7 @@ import {
   FormControl,
   InputLabel,
   Autocomplete,
+  Paper,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { useNavigate } from 'react-router-dom';
@@ -48,17 +49,14 @@ const Gallery = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Paginación
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const pageSize = 12;
 
-  // Filtros
   const [filterType, setFilterType] = useState('all'); // all, name, author, cathegory, technic, pictureState
   const [filterValue, setFilterValue] = useState('');
-  const [appliedFilter, setAppliedFilter] = useState({ type: 'all', value: '' }); // Filtro aplicado
+  const [appliedFilter, setAppliedFilter] = useState({ type: 'all', value: '' });
 
-  // Modal de creación
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -72,23 +70,25 @@ const Gallery = () => {
     authorId: '',
   });
 
-  // Autores para selector
   const [authors, setAuthors] = useState([]);
   const [authorsLoading, setAuthorsLoading] = useState(false);
   const [selectedAuthor, setSelectedAuthor] = useState(null);
 
-  // Imágenes para subir
   const [imageFiles, setImageFiles] = useState([]);
   const [imagePreviews, setImagePreviews] = useState([]);
   const [uploadingImages, setUploadingImages] = useState(false);
 
-  // Detectar rol del usuario
   const token = localStorage.getItem('token');
   const decoded = token ? jwtDecode(token) : {};
   const userRole = decoded.role;
   const isAdmin = userRole === 'ADMIN';
   const isCritic = userRole === 'CRITIC';
   const canCreate = isAdmin || isCritic;
+
+  const handleImgError = (e) => {
+    e.currentTarget.onerror = null;
+    e.currentTarget.src = 'https://via.placeholder.com/400x300?text=Sin+imagen';
+  };
 
   useEffect(() => {
     fetchProducts();
@@ -118,16 +118,13 @@ const Gallery = () => {
 
       const list = res?.content ?? res ?? [];
 
-      // Si la respuesta es paginada desde el backend (content presente), usamos esos datos directamente
       if (Array.isArray(res?.content)) {
         setProducts(list);
         setTotalPages(res?.totalPages ?? 1);
       } else {
-        // Si la respuesta es un arreglo sin paginar, paginamos en el cliente
         const total = Array.isArray(list) ? list.length : 0;
         const totalPagesLocal = Math.max(1, Math.ceil(total / pageSize));
 
-        // Si la página actual se sale del rango (por cambio de filtro), volvemos a la primera
         const safePage = page >= totalPagesLocal ? 0 : page;
         if (safePage !== page) {
           setPage(0);
@@ -140,14 +137,12 @@ const Gallery = () => {
         setTotalPages(totalPagesLocal);
       }
     } catch (err) {
-      console.error(err);
       setError('No se pudieron cargar los productos');
     } finally {
       setLoading(false);
     }
   };
 
-  // Abrir modal de creación
   const openCreate = () => {
     setFormData({
       productName: '',
@@ -193,7 +188,6 @@ const Gallery = () => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    // Validar tipo y tamaño
     const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
     const maxSize = 5 * 1024 * 1024; // 5MB por imagen
     
@@ -211,10 +205,8 @@ const Gallery = () => {
 
     if (validFiles.length === 0) return;
 
-    // Agregar archivos a la lista
     setImageFiles(prev => [...prev, ...validFiles]);
 
-    // Crear previsualizaciones
     validFiles.forEach(file => {
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -254,7 +246,6 @@ const Gallery = () => {
     setSaving(true);
     setFormError('');
     try {
-      // 1. Crear el producto primero
       const payload = {
         productName: formData.productName,
         description: formData.description,
@@ -266,14 +257,12 @@ const Gallery = () => {
       };
       const createdProduct = await createProduct(payload);
       
-      // Obtener el productId del producto recién creado
       const productId = createdProduct?.productId || createdProduct?.id;
       
       if (!productId) {
         throw new Error('No se obtuvo el ID del producto creado');
       }
 
-      // 2. Subir las imágenes al bucket asociándolas al producto
       setUploadingImages(true);
       const uploadPromises = imageFiles.map(file => createImage(file, productId));
       await Promise.all(uploadPromises);
@@ -282,7 +271,6 @@ const Gallery = () => {
       setPage(0);
       fetchProducts();
     } catch (error) {
-      console.error(error);
       setFormError(error.message || 'Error al crear el producto');
     } finally {
       setSaving(false);
@@ -291,7 +279,7 @@ const Gallery = () => {
   };
 
   const handlePageChange = (event, value) => {
-    setPage(value - 1); // MUI Pagination es 1-indexed
+    setPage(value - 1);
   };
 
   const handleFilterApply = () => {
@@ -332,130 +320,155 @@ const Gallery = () => {
     
   return (
     <ThemeProvider theme={theme}>
-      <Container sx={{ py: 4 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 4, mb: 3 }}>
-          <Typography variant="h4">
-            Galería de arte
-          </Typography>
-          {canCreate && (
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={openCreate}
-            >
-              Agregar Producto
-            </Button>
-          )}
-        </Stack>
-
-        {/* Filtros */}
-        <Stack direction="row" spacing={2} sx={{ mb: 3 }}>
-          <FormControl sx={{ minWidth: 150 }}>
-            <InputLabel>Filtrar por</InputLabel>
-            <Select
-              value={filterType}
-              label="Filtrar por"
-              onChange={(e) => handleFilterTypeChange(e.target.value)}
-            >
-              <MenuItem value="all">Todos</MenuItem>
-              <MenuItem value="name">Nombre</MenuItem>
-              <MenuItem value="author">Autor</MenuItem>
-              <MenuItem value="cathegory">Categoría</MenuItem>
-              <MenuItem value="technic">Técnica</MenuItem>
-              <MenuItem value="pictureState">Estado</MenuItem>
-            </Select>
-          </FormControl>
-
-          {filterType !== 'all' && filterType !== 'pictureState' && (
-            <TextField
-              label="Buscar"
-              variant="outlined"
-              size="small"
-              value={filterValue}
-              onChange={(e) => setFilterValue(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter') handleFilterApply();
-              }}
-              sx={{ flexGrow: 1 }}
-            />
-          )}
-
-          {filterType === 'pictureState' && (
-            <FormControl sx={{ minWidth: 150 }}>
-              <InputLabel>Estado</InputLabel>
-              <Select
-                value={filterValue}
-                label="Estado"
-                onChange={(e) => {
-                  setFilterValue(e.target.value);
-                  setPage(0);
-                  setAppliedFilter({ type: 'pictureState', value: e.target.value });
-                }}
+      <Box sx={{ minHeight: '100vh', backgroundColor: theme.palette.background.default, pt: 4, px: 3 }}>
+      <Container sx={{ py: 4, backgroundColor: theme.palette.background.default }}>
+        <Paper elevation={1} sx={{ p: { xs: 2, sm: 3, md: 4 }, borderRadius: 3 }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+            <Typography variant="h4" sx={{ fontWeight: 700 }}>
+              Galería de arte
+            </Typography>
+            {canCreate && (
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={openCreate}
               >
-                <MenuItem value="">Todos</MenuItem>
-                <MenuItem value="pending">Pendiente</MenuItem>
-                <MenuItem value="approved">Aprobado</MenuItem>
-                <MenuItem value="rejected">Rechazado</MenuItem>
-              </Select>
-            </FormControl>
-          )}
+                Agregar Producto
+              </Button>
+            )}
+          </Stack>
 
-          {filterType !== 'all' && filterType !== 'pictureState' && (
-            <Button variant="outlined" onClick={handleFilterApply}>
-              Buscar
-            </Button>
-          )}
-        </Stack>
-
-        {products.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">No hay productos disponibles.</Typography>
-        ) : (
-          <Grid container spacing={4}>
-            {products.map((product) => (
-              <Grid item xs={12} sm={6} md={4} key={product.productId}>
-                <Card>
-                  <CardMedia
-                    component="img"
-                    height="200"
-                    image={product.imageUrls?.[0] || 'https://via.placeholder.com/400x300?text=No+Image'}
-                    alt={product.productName}
-                  />
-                  <CardContent>
-                    <Typography variant="h6">{product.productName}</Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      por {product.authorName || 'Desconocido'}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mt: 1 }}>
-                      {product.description || 'Sin descripción'}
-                    </Typography>
-                    <Button
-                      variant="outlined"
-                      size="small"
-                      sx={{ mt: 2 }}
-                      onClick={() => navigate(`/product/${product.productId}`)}
-                    >
-                      Ver detalles
-                    </Button>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        )}
-
-        {/* Paginación */}
-        {totalPages > 1 && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
-            <Pagination
-              count={totalPages}
-              page={page + 1}
-              onChange={handlePageChange}
-              color="primary"
-            />
+          <Box sx={{
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: 2,
+            px: 2,
+            py: 1.5,
+            color: 'text.secondary',
+            mb: 3
+          }}>
+            Explorá y filtrá las obras de nuestro marketplace. Descubrí artistas, técnicas y categorías, y encontrá lo que te inspira.
           </Box>
-        )}
 
-        {/* Modal de creación */}
+          <Paper variant="outlined" sx={{ p: 2, mb: 3, borderRadius: 2 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ xs: 'stretch', sm: 'center' }}>
+              <FormControl sx={{ minWidth: 150 }} size="small">
+                <InputLabel>Filtrar por</InputLabel>
+                <Select
+                  value={filterType}
+                  label="Filtrar por"
+                  onChange={(e) => handleFilterTypeChange(e.target.value)}
+                >
+                  <MenuItem value="all">Todos</MenuItem>
+                  <MenuItem value="name">Nombre</MenuItem>
+                  <MenuItem value="author">Autor</MenuItem>
+                  <MenuItem value="cathegory">Categoría</MenuItem>
+                  <MenuItem value="technic">Técnica</MenuItem>
+                  <MenuItem value="pictureState">Estado</MenuItem>
+                </Select>
+              </FormControl>
+
+              {filterType !== 'all' && filterType !== 'pictureState' && (
+                <TextField
+                  label="Buscar"
+                  variant="outlined"
+                  size="small"
+                  value={filterValue}
+                  onChange={(e) => setFilterValue(e.target.value)}
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter') handleFilterApply();
+                  }}
+                  sx={{ flexGrow: 1 }}
+                />
+              )}
+
+              {filterType === 'pictureState' && (
+                <FormControl sx={{ minWidth: 150 }} size="small">
+                  <InputLabel>Estado</InputLabel>
+                  <Select
+                    value={filterValue}
+                    label="Estado"
+                    onChange={(e) => {
+                      setFilterValue(e.target.value);
+                      setPage(0);
+                      setAppliedFilter({ type: 'pictureState', value: e.target.value });
+                    }}
+                  >
+                    <MenuItem value="">Todos</MenuItem>
+                    <MenuItem value="pending">Pendiente</MenuItem>
+                    <MenuItem value="approved">Aprobado</MenuItem>
+                    <MenuItem value="rejected">Rechazado</MenuItem>
+                  </Select>
+                </FormControl>
+              )}
+
+              {filterType !== 'all' && filterType !== 'pictureState' && (
+                <Button variant="outlined" onClick={handleFilterApply} size="small">
+                  Buscar
+                </Button>
+              )}
+            </Stack>
+          </Paper>
+
+          {products.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">No hay productos disponibles.</Typography>
+          ) : (
+            <Grid container spacing={3}>
+              {products.map((product) => (
+                <Grid item xs={12} sm={6} md={4} key={product.productId}>
+                  <Card
+                    variant="outlined"
+                    sx={{
+                      height: '100%',
+                      borderRadius: 2,
+                      overflow: 'hidden',
+                      transition: 'transform .15s ease, box-shadow .2s ease',
+                      '&:hover': { transform: 'translateY(-3px)', boxShadow: 3 }
+                    }}
+                  >
+                    <CardMedia
+                      component="img"
+                      height="200"
+                      image={product.imageUrls?.[0] || 'https://via.placeholder.com/400x300?text=Sin+imagen'}
+                      alt={product.productName}
+                      onError={handleImgError}
+                      sx={{ objectFit: 'cover' }}
+                    />
+                    <CardContent>
+                      <Typography variant="h6" sx={{ fontWeight: 700 }}>{product.productName}</Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        por {product.authorName || 'Desconocido'}
+                      </Typography>
+                      <Typography variant="body2" sx={{ mt: 1 }} noWrap>
+                        {product.description || 'Sin descripción'}
+                      </Typography>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        sx={{ mt: 2, textTransform: 'uppercase', fontWeight: 600 }}
+                        onClick={() => navigate(`/product/${product.productId}`)}
+                      >
+                        Ver detalles
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </Grid>
+              ))}
+            </Grid>
+          )}
+
+          {totalPages > 1 && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+              <Pagination
+                count={totalPages}
+                page={page + 1}
+                onChange={handlePageChange}
+                color="primary"
+              />
+            </Box>
+          )}
+        </Paper>
+
         <Dialog open={createOpen} onClose={closeCreate} fullWidth maxWidth="sm">
           <DialogTitle>Crear Nuevo Producto</DialogTitle>
           <DialogContent>
@@ -557,7 +570,6 @@ const Gallery = () => {
               <option value="rejected">Rechazado</option>
             </TextField>
 
-            {/* Selector de imágenes */}
             <Box sx={{ mt: 2 }}>
               <Button
                 variant="outlined"
@@ -579,7 +591,6 @@ const Gallery = () => {
               </Typography>
             </Box>
 
-            {/* Previsualizaciones */}
             {imagePreviews.length > 0 && (
               <Box sx={{ mt: 2 }}>
                 <Typography variant="subtitle2" sx={{ mb: 1 }}>
@@ -638,6 +649,7 @@ const Gallery = () => {
           </DialogActions>
         </Dialog>
       </Container>
+      </Box>
     </ThemeProvider>
   );
 };

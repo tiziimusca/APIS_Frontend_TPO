@@ -14,7 +14,6 @@ import {
 import {ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
  
-// 🧪 Mock de tarifas por país y tipo de envío
 const shippingRates = {
   'United States': { standard: 10.00, express: 20.00 },
   'Canada': { standard: 12.00, express: 22.00 },

@@ -33,11 +33,9 @@ import { getCommentsByUserId } from '../services/commentService';
 import { getPublicationById } from '../services/publicationService';
 import { useAuth } from '../contexts/AuthContext';
 
-// Utilidades simples
 const sortCommentsDesc = (comments=[]) =>
   [...comments].sort((a,b) => new Date(b.commentDate || b.date || 0) - new Date(a.commentDate || a.date || 0));
 
-// 🧩 COMPONENTES
 const ProfileHeader = ({ user }) => (
   <Box display="flex" flexDirection="column" alignItems="center" mb={4}>
     <Avatar src={user.prophilePhoto} sx={{ width: 100, height: 100 }} />
@@ -132,7 +130,6 @@ const HighlightedReviews = ({ comments }) => (
   </Box>
 );
 
-// 🧠 PÁGINA PRINCIPAL
 const Profile = () => {
   const { id } = useParams();
   const { updateUser } = useAuth();
@@ -142,18 +139,15 @@ const Profile = () => {
   const [inventory, setInventory] = useState([]);
   const [comments, setComments] = useState([]);
   const [latestComment, setLatestComment] = useState(null);
-  // Edit dialog state
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({ name: '', surname: '', email: '', birthDate: '' });
-  // Photo upload state
   const [photoOpen, setPhotoOpen] = useState(false);
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [photoSaving, setPhotoSaving] = useState(false);
-  // Obtener usuario autenticado
   const token = localStorage.getItem('token');
   const decoded = token ? jwtDecode(token) : {};
   const sessionUserId = decoded.userId;
@@ -166,7 +160,7 @@ const Profile = () => {
         const data = await getUserById(targetUserId);
         setUser(data);
 
-        // Inventario validado por usuario (404 => sin productos)
+        // Inventario validado por usuario (si es 404, sin productos)
         try {
           const invRes = await getInventoriesByUserId(targetUserId);
           const invList = invRes?.content || invRes || [];
@@ -174,19 +168,15 @@ const Profile = () => {
         } catch (invErr) {
           const status = invErr?.response?.status;
           if (status === 404) {
-            // No hay inventario para este usuario
             setInventory([]);
           } else {
-            // Otros errores de inventario se propagan al error general
             throw invErr;
           }
         }
         
-        // Comentarios por usuario (reseñas)
         const commentsRes = await getCommentsByUserId(targetUserId, 0, 20);
         const commentsList = commentsRes.content || commentsRes || [];
         
-        // Enriquecer con publicación cuando haya publicationId
         const enriched = await Promise.all(
           commentsList.map(async (c) => {
             if (c.publicationId) {
@@ -231,7 +221,6 @@ const Profile = () => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  // -------- Profile Photo Upload --------
   const openPhotoDialog = () => {
     setPhotoFile(null);
     setPhotoPreview('');
@@ -247,7 +236,7 @@ const Profile = () => {
   const handlePhotoFileChange = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    // Validaciones básicas: tipo y tamaño (máx 3MB)
+    // Validaciones: tipo y tamaño (max 3MB)
     const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
     if (!validTypes.includes(file.type)) {
       setPhotoError('Formato inválido. Usa JPG, PNG o WEBP.');
@@ -275,7 +264,7 @@ const Profile = () => {
     reader.readAsDataURL(file);
   });
 
-  // Comprimir y redimensionar imagen para evitar exceder límite de columna DB
+  // Comprime imagen para no exceder limiste
   const compressImage = (file, maxWidth = 400, quality = 0.8) => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -285,7 +274,6 @@ const Profile = () => {
         let width = img.width;
         let height = img.height;
         
-        // Redimensionar proporcionalmente si excede maxWidth
         if (width > maxWidth) {
           height = (height * maxWidth) / width;
           width = maxWidth;
@@ -296,7 +284,6 @@ const Profile = () => {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, width, height);
         
-        // Convertir a base64 con calidad ajustada
         canvas.toBlob(
           (blob) => {
             if (!blob) {
@@ -327,25 +314,20 @@ const Profile = () => {
     try {
       setPhotoSaving(true);
       const targetId = user.id || user.userId;
-      // Comprimir imagen antes de convertir a base64 para evitar exceder límite de columna DB
-      // maxWidth=400px, quality=0.8 produce ~50-150KB en base64 (cabe en VARCHAR(65535) o TEXT)
       const dataUrl = await compressImage(photoFile, 400, 0.8);
       const updated = await patchUser(targetId, { prophilePhoto: dataUrl });
       const newPhotoUrl = updated?.prophilePhoto || dataUrl;
       setUser(updated || { ...user, prophilePhoto: newPhotoUrl });
       
-      // Actualizar el contexto de autenticación si estamos en nuestro propio perfil
       if (isOwnProfile) {
         updateUser({ image: newPhotoUrl, prophilePhoto: newPhotoUrl });
       }
       
       setPhotoOpen(false);
     } catch (err) {
-      console.error(err);
       setPhotoError('No se pudo actualizar la foto.');
     } finally {
       setPhotoSaving(false);
-      // Liberar URL temporal si existe
       if (photoPreview) URL.revokeObjectURL(photoPreview);
     }
   };
@@ -366,18 +348,16 @@ const Profile = () => {
       setSaving(true);
       setFormError('');
       const targetId = user.id || user.userId;
-      // PATCH: enviar exactamente como funciona en Swagger
       const payload = {
         name: formData.name.trim(),
         surname: formData.surname.trim(),
         email: formData.email.trim(),
-        birthDate: formData.birthDate, // formato YYYY-MM-DD
+        birthDate: formData.birthDate, // YYYY-MM-DD
       };
       const updated = await patchUser(targetId, payload);
       setUser(updated || { ...user, ...payload });
       setEditOpen(false);
     } catch (err) {
-      console.error(err);
       setFormError('No se pudo actualizar el perfil');
     } finally {
       setSaving(false);
@@ -411,7 +391,6 @@ const Profile = () => {
           <HighlightedReviews comments={comments} />
         </Paper>
       </Container>
-      {/* Edit Profile Dialog */}
       <Dialog open={editOpen} onClose={() => !saving && setEditOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>Editar perfil</DialogTitle>
         <DialogContent>
@@ -472,7 +451,6 @@ const Profile = () => {
         </DialogActions>
       </Dialog>
 
-      {/* Upload Profile Photo Dialog */}
       <Dialog open={photoOpen} onClose={closePhotoDialog} fullWidth maxWidth="xs">
         <DialogTitle>Cambiar foto de perfil</DialogTitle>
         <DialogContent>

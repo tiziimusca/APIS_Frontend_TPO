@@ -1,6 +1,5 @@
 import api from './api';
 
-// ✅ POST /register
 export const register = (userData) => {
   return api.post('api/v1/auth/register', userData)
     .then(res => res.data)
@@ -10,7 +9,6 @@ export const register = (userData) => {
     });
 };
 
-// ✅ POST /authenticate
 export const authenticate = (credentials) => {
   return api.post('api/v1/auth/authenticate', credentials)
     .then(res => {

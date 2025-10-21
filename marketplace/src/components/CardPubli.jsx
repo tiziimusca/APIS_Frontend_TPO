@@ -46,16 +46,14 @@ function CardPubli({ publicationId, productName, image, price = 0, artist, disco
           alignItems: 'stretch',
           textAlign: 'left',
           '&:focusVisible': { outline: '3px solid rgba(16, 78, 141, 0.16)', outlineOffset: 2 },
-          // Scale image on hover (parallax-like effect) without affecting layout
           '&:hover img': {
             transform: 'scale(1.04)',
-            // will-change can hint the browser for smoother transforms
             willChange: 'transform',
           },
         }}
       >
         <Box sx={{ position: 'relative', width: '100%' }}>
-          {/* Badge de descuento */}
+          {/* descuento */}
           {hasDiscount ? (
             <Chip
               label={`${percentDiscount}% OFF`}

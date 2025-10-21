@@ -1,6 +1,5 @@
 import api from './api';
 
-// ✅ POST /users → no requiere JWT
 export const createUser = (userData) => {
   return api.post('/users', userData)
     .then(res => res.data)
@@ -10,7 +9,6 @@ export const createUser = (userData) => {
     });
 };
 
-// ✅ GET /users/{id} → requiere JWT
 export const getUserById = (id) => {
   return api.get(`/users/${id}`)
     .then(res => res.data)
@@ -20,7 +18,6 @@ export const getUserById = (id) => {
     });
 };
 
-// ✅ GET /users → requiere JWT y rol ADMIN
 export const getAllUsers = (page = 0, size = 10) => {
   return api.get(`/users?page=${page}&size=${size}`)
     .then(res => res.data)
@@ -30,7 +27,6 @@ export const getAllUsers = (page = 0, size = 10) => {
     });
 };
 
-// ✅ PUT /users/{id} → requiere JWT
 export const updateUser = (id, userData) => {
   return api.put(`/users/${id}`, userData)
     .then(res => res.data)
@@ -40,7 +36,6 @@ export const updateUser = (id, userData) => {
     });
 };
 
-// ✅ PATCH /users/{id} → requiere JWT (actualización parcial)
 export const patchUser = (id, userData) => {
   return api.patch(`/users/${id}`, userData)
     .then(res => res.data)
@@ -50,7 +45,6 @@ export const patchUser = (id, userData) => {
     });
 };
 
-// ✅ DELETE /users/{id} → requiere JWT
 export const deleteUser = (id) => {
   return api.delete(`/users/${id}`)
     .then(res => res.data)

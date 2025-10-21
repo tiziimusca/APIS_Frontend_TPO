@@ -1,4 +1,3 @@
-// FilterPanel.jsx
 import { 
   Box, 
   Typography, 
@@ -21,7 +20,7 @@ export default function FilterPanel({
   setters,
   options,
   onClearFilters,
-  sx // Prop opcional para los estilos del contenedor principal
+  sx 
 }) {
   return (
     <Box sx={sx}>
@@ -31,20 +30,20 @@ export default function FilterPanel({
         </Typography>
 
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
-          {/* ✅ Filtro para TIPO DE PUBLICACIÓN (usa el estado 'publicationType') */}
+          {/* filtro para TIPO DE PUBLICACIÓN */}
           <Autocomplete
             size="small"
             multiple
             limitTags={2}
             id="tipo-publicacion-autocomplete"
-            options={options.categorias || []} // Aseguramos que sea un array
+            options={options.categorias || []}
             value={filters.publicationType}
             onChange={(event, newValue) => setters.setPublicationType(newValue)}
             renderInput={(params) => <TextField {...params} label="Tipo de Publicación" />}
             sx={autocompleteSx}
           />
 
-          {/* ✅ Filtro para RANGO DE PRECIO */}
+          {/* filtro para RANGO DE PRECIO */}
           <Box>
             <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
               Rango de Precio
@@ -82,7 +81,7 @@ export default function FilterPanel({
             />
           </Box>
 
-          {/* ✅ Filtro para DESCUENTO (usa el estado 'hasDiscount') */}
+          {/* filtro para DESCUENTO */}
           <FormControlLabel
             control={
               <Switch
@@ -92,7 +91,6 @@ export default function FilterPanel({
             }
             label="Publicaciones con descuento"
           />
-          {/* Puedes agregar más filtros aquí siguiendo el mismo patrón */}
         </Box>
       </Box>
       

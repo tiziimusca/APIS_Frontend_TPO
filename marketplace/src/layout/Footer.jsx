@@ -36,7 +36,7 @@ export default function Footer() {
               Explorar
             </Typography>
             <Box display="flex" flexDirection="column" gap={1}>
-              <Link component={RouterLink} to="/" color="text.secondary" underline="hover">
+              <Link component={RouterLink} to="/marketplace" color="text.secondary" underline="hover">
                 Marketplace
               </Link>
               <Link component={RouterLink} to="/authors" color="text.secondary" underline="hover">

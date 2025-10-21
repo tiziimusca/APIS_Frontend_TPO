@@ -15,7 +15,6 @@ import { useNavigate } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
  
-// 🧪 Mock de datos simulando respuesta del backend
 const mockPurchaseData = {
   orderId: 'ORD-2025-00123',
   buyer: 'Sophia Carter',
@@ -33,7 +32,7 @@ const Cart4 = () => {
     const  navigate = useNavigate();
  
     const handleClick = async () => {
-        navigate("/")
+        navigate("/marketplace")
     };    
    
     return (

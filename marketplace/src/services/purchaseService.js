@@ -1,6 +1,5 @@
 import api from './api';
 
-// ✅ POST /purchases → no requiere JWT
 export const createPurchase = (purchaseData) => {
   return api.post('/purchases', purchaseData)
     .then(res => res.data)
@@ -10,7 +9,6 @@ export const createPurchase = (purchaseData) => {
     });
 };
 
-// ✅ GET /purchases/{id} → requiere JWT
 export const getPurchaseById = (id) => {
   return api.get(`/purchases/${id}`)
     .then(res => res.data)
@@ -20,7 +18,6 @@ export const getPurchaseById = (id) => {
     });
 };
 
-// ✅ GET /purchases → no requiere JWT
 export const getAllPurchases = (page = 0, size = 10) => {
   return api.get(`/purchases?page=${page}&size=${size}`)
     .then(res => res.data)
@@ -30,7 +27,6 @@ export const getAllPurchases = (page = 0, size = 10) => {
     });
 };
 
-// ✅ PUT /purchases/{id} → requiere JWT
 export const updatePurchase = (id, purchaseData) => {
   return api.put(`/purchases/${id}`, purchaseData)
     .then(res => res.data)
@@ -40,7 +36,6 @@ export const updatePurchase = (id, purchaseData) => {
     });
 };
 
-// ✅ DELETE /purchases/{id} → requiere JWT
 export const deletePurchase = (id) => {
   return api.delete(`/purchases/${id}`)
     .then(res => res.data)
@@ -50,7 +45,6 @@ export const deletePurchase = (id) => {
     });
 };
 
-// ✅ GET /purchases/user/{userId} → no requiere JWT
 export const getPurchasesByUserId = (userId) => {
   return api.get(`/purchases/user/${userId}`)
     .then(res => res.data)
@@ -60,7 +54,6 @@ export const getPurchasesByUserId = (userId) => {
     });
 };
 
-// ✅ GET /purchases/state/{state} → no requiere JWT
 export const getPurchasesByState = (state) => {
   return api.get(`/purchases/state/${state}`)
     .then(res => res.data)

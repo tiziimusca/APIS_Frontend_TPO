@@ -42,7 +42,6 @@ const FavoritesGallery = () => {
       const pagesLocal = Math.max(1, Math.ceil(items.length / itemsPerPage));
       setCurrentPage((p) => Math.min(p, pagesLocal));
     } catch (err) {
-      console.error('Error loading favourites', err);
       setError(err);
     } finally {
       setLoading(false);
@@ -60,16 +59,12 @@ const FavoritesGallery = () => {
   }, [token]);
 
   const removeFromFavorites = async (favouriteId) => {
-    // Optimistic UI: remove locally first
     const prev = favorites;
     setFavorites((p) => p.filter((art) => art.favouriteId !== favouriteId));
     try {
       await deleteFavourite(favouriteId);
-      // After successful delete, refresh the list from server to keep in sync
       await fetchFavorites();
     } catch (err) {
-      console.error('Error removing favourite', err);
-      // Revert optimistic update on failure
       setFavorites(prev);
       setError(err);
     }
@@ -97,7 +92,7 @@ const FavoritesGallery = () => {
         sx={{
           minHeight: '100vh',
           backgroundColor: theme.palette.background.default,
-          pt: 4, // mismo espacio superior que Inventory/Gallery
+          pt: 4,
           px: 3,
         }}
       >
@@ -109,10 +104,9 @@ const FavoritesGallery = () => {
             width: '100%',
             maxWidth: 1280,
             mx: 'auto',
-            mt: 4, // igual que Inventory
+            mt: 4,
           }}
         >
-          {/* Header con recuadro */}
           <Paper
             variant="outlined"
             sx={{
@@ -149,7 +143,7 @@ const FavoritesGallery = () => {
                 <Typography color="text.secondary" sx={{ mb: 3 }}>
                   Explora obras y guarda las que más te inspiren para verlas aquí.
                 </Typography>
-                <Button variant="contained" color="primary" onClick={() => navigate('/')}>
+                <Button variant="contained" color="primary" onClick={() => navigate('/marketplace')}>
                   Explorar obras
                 </Button>
               </Paper>

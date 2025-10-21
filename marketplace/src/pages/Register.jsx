@@ -107,7 +107,6 @@ export const Register = () => {
     setDialogMessage("Registro exitoso. Ahora podés iniciar sesión.");
     setSuccessOpen(true);
   } catch (err) {
-    console.error("Error al registrar:", err);
     const msg = err?.response?.data?.message || "Ocurrió un error al registrarte.";
     setDialogMessage(msg);
     setErrorOpen(true);
@@ -260,7 +259,6 @@ export const Register = () => {
           </Typography>
         </Paper>
       </Box>
-        {/* Success Dialog */}
         <Dialog open={successOpen} onClose={() => setSuccessOpen(false)} maxWidth="xs" fullWidth>
           <DialogTitle>Registro exitoso</DialogTitle>
           <DialogContent>
@@ -280,7 +278,6 @@ export const Register = () => {
           </DialogActions>
         </Dialog>
 
-        {/* Error Dialog */}
         <Dialog open={errorOpen} onClose={() => setErrorOpen(false)} maxWidth="xs" fullWidth>
           <DialogTitle>Error en el registro</DialogTitle>
           <DialogContent>

@@ -27,14 +27,10 @@ export default function Record() {
 
         const decoded = jwtDecode(token);
         const userId = decoded.userId;
-        console.log("User ID from token:", userId);
 
-        // Llama al nuevo endpoint paginado
         const response = await getPurchaseDetailsByUserId(userId, 0, 10);
         const details = response.content || [];
-        console.log("🔍 PurchaseDetails recibidas:", details);
 
-        // Mapea los datos directamente
         const mappedDetails = details.map(detail => ({
           id: detail.purchaseDetailId,
           productName: detail.productName,
@@ -86,7 +82,7 @@ export default function Record() {
         sx={{
           minHeight: "100vh",
           backgroundColor: theme.palette.background.default,
-          pt: 4, // mismo espacio superior que Inventory/Gallery
+          pt: 4,
           px: 3,
         }}
       >
@@ -106,7 +102,6 @@ export default function Record() {
             <Typography variant="h4" fontWeight="bold" color="text.primary">
               Historial de Compras
             </Typography>
-            {/* ...si necesitas acciones a la derecha, agrégalas aquí... */}
           </Box>
 
           <DataGrid

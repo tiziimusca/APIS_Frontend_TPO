@@ -1,6 +1,5 @@
 import api from './api';
 
-// ✅ POST /publications → requiere JWT (rol USER o ADMIN)
 export const createPublication = (publicationData) => {
   return api.post('/publications', publicationData)
     .then(res => res.data)
@@ -10,7 +9,6 @@ export const createPublication = (publicationData) => {
     });
 };
 
-// ✅ GET /publications/{id} → no requiere JWT
 export const getPublicationById = (id) => {
   return api.get(`/publications/${id}`)
     .then(res => res.data)
@@ -20,16 +18,13 @@ export const getPublicationById = (id) => {
     });
 };
 
-// ✅ GET /publications → no requiere JWT
 export const getAllPublications = (page, size, filters) => {
-  // Si hay filtro de precio, usar el endpoint price-range
   if ((filters.minPrice !== undefined && filters.minPrice > 0) || 
       (filters.maxPrice && filters.maxPrice < 10000)) {
     const minPrice = filters.minPrice || 0;
     const maxPrice = filters.maxPrice || 10000;
     return getPublicationsByPriceRange(minPrice, maxPrice)
       .then(res => {
-        // Aplicar filtros adicionales en el cliente si es necesario
         let filteredData = res;
         if (filters.publicationType && filters.publicationType.length > 0) {
           filteredData = filteredData.filter(pub => 
@@ -39,7 +34,6 @@ export const getAllPublications = (page, size, filters) => {
         if (filters.hasDiscount) {
           filteredData = filteredData.filter(pub => pub.discount > 0);
         }
-        // Simular paginación
         const startIndex = page * size;
         const endIndex = startIndex + size;
         const paginatedData = filteredData.slice(startIndex, endIndex);
@@ -53,7 +47,6 @@ export const getAllPublications = (page, size, filters) => {
       });
   }
 
-  // Si no hay filtro de precio, usar el endpoint de filtros normal
   const params = new URLSearchParams({
     page: page,
     size: size,
@@ -74,7 +67,6 @@ export const getAllPublications = (page, size, filters) => {
     });
 };
 
-// ✅ PUT /publications/{id} → requiere JWT
 export const updatePublication = (id, publicationData) => {
   return api.put(`/publications/${id}`, publicationData)
     .then(res => res.data)
@@ -84,7 +76,6 @@ export const updatePublication = (id, publicationData) => {
     });
 };
 
-// ✅ DELETE /publications/{id} → requiere JWT
 export const deletePublication = (id) => {
   return api.delete(`/publications/${id}`)
     .then(res => res.data)
@@ -94,7 +85,6 @@ export const deletePublication = (id) => {
     });
 };
 
-// ✅ GET /publications/active
 export const getActivePublications = () => {
   return api.get('/publications/active')
     .then(res => res.data)
@@ -104,7 +94,6 @@ export const getActivePublications = () => {
     });
 };
 
-// ✅ GET /publications/type/{publicationType}
 export const getPublicationsByType = (publicationType) => {
   return api.get(`/publications/type/${publicationType}`)
     .then(res => res.data)
@@ -114,7 +103,6 @@ export const getPublicationsByType = (publicationType) => {
     });
 };
 
-// ✅ GET /publications/price-range?minPrice=X&maxPrice=Y
 export const getPublicationsByPriceRange = (minPrice, maxPrice) => {
   return api.get(`/publications/price-range?minPrice=${minPrice}&maxPrice=${maxPrice}`)
     .then(res => res.data)
@@ -124,7 +112,6 @@ export const getPublicationsByPriceRange = (minPrice, maxPrice) => {
     });
 };
 
-// ✅ GET /publications/search-discount?discount=X
 export const getPublicationsByDiscount = (discount) => {
   return api.get(`/publications/search-discount?discount=${discount}`)
     .then(res => res.data)
@@ -134,7 +121,6 @@ export const getPublicationsByDiscount = (discount) => {
     });
 };
 
-// ✅ GET /publications/product/{productId}
 export const getPublicationsByProductId = (productId) => {
   return api.get(`/publications/product/${productId}`)
     .then(res => res.data)
@@ -144,7 +130,6 @@ export const getPublicationsByProductId = (productId) => {
     });
 };
 
-// ✅ GET /publications/owner/{ownerId}
 export const getPublicationsByOwnerId = (ownerId) => {
   return api.get(`/publications/owner/${ownerId}`)
     .then(res => res.data)

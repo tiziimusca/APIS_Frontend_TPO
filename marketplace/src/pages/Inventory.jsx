@@ -30,7 +30,7 @@ import {
   createInventory,
   updateInventory,
 } from "../services/inventoryService";
-import { getAllProducts } from "../services/productService";
+import { getAllProducts, getProductById } from "../services/productService";
 
 export default function Inventory() {
   const [products, setProducts] = useState([]);
@@ -50,24 +50,37 @@ export default function Inventory() {
       const decoded = jwtDecode(token);
       const userId = decoded.userId;
       const inventories = await getInventoriesByUserId(userId);
+      
 
-      const mappedProducts = (inventories || []).map((inventory) => {
-        const productId = inventory.productId ?? inventory.product_id;
-        const invId = inventory.id ?? inventory.inventoryId ?? inventory.inventory_id;
+      const mappedProductsPromises = (inventories || []).map(async (inventory) => {
+        
+        const productId = inventory.productId;
+        const invId = inventory.inventoryId ?? inventory.id;
         const title = inventory.productName ?? inventory.product_name;
-        const imageUrls = inventory.imageUrls ?? inventory.image_urls;
         const stock = inventory.stock ?? inventory.stock_quantity ?? 1;
         const status = Number(stock) > 0 ? "Disponible" : "Sin stock";
+        
+        let imageUrl = '';
+        try {
+          const productDetails = await getProductById(productId);
+          const imageUrls = productDetails.imageUrls ?? productDetails.image_urls ?? [];
+          if (Array.isArray(imageUrls) && imageUrls.length > 0) {
+            imageUrl = imageUrls[0];
+          }
+        } catch (error) {
+          console.error(`Error al obtener detalles del producto ${productId}:`, error);
+        }
+        
         return {
           id: productId,
           invId,
           title,
-          image: imageUrls?.[0] || "https://via.placeholder.com/70",
+          image: imageUrl,
           status,
           stock,
         };
       });
-
+      const mappedProducts = await Promise.all(mappedProductsPromises);
       setProducts(mappedProducts);
     } catch (error) {
       console.error("Error al cargar productos:", error);
@@ -171,8 +184,12 @@ export default function Inventory() {
       flex: 1,
       renderCell: (params) => (
         <img
-          src={params.value}
+          src={params.value || "https://via.placeholder.com/70?text=Sin+imagen"}
           alt="product"
+          onError={(e) => {
+            e.target.onerror = null;
+            e.target.src = "https://via.placeholder.com/70?text=Sin+imagen";
+          }}
           style={{
             width: 70,
             height: 70,
@@ -210,7 +227,7 @@ export default function Inventory() {
         sx={{
           minHeight: "100vh",
           backgroundColor: theme.palette.background.default,
-          pt: 4, // mismo padding-top que Gallery (Container py:4)
+          pt: 4,
           px: 3,
         }}
       >
@@ -266,7 +283,6 @@ export default function Inventory() {
             autoHeight
           />
 
-          {/* Diálogo crear/editar */}
           <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
             <DialogTitle sx={{ color: "primary.main", fontWeight: "bold" }}>
               {editingProduct ? "Editar producto" : "Agregar nuevo producto"}
@@ -317,7 +333,6 @@ export default function Inventory() {
             </DialogActions>
           </Dialog>
 
-          {/* Diálogo eliminar */}
           <Dialog open={deleteDialogOpen} onClose={cancelDelete}>
             <DialogTitle>Confirmar eliminación</DialogTitle>
             <DialogContent>

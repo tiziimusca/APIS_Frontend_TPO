@@ -33,10 +33,10 @@ import { getAllAuthors, createAuthor, updateAuthor, deleteAuthor, getAuthorByNam
 import { getProductsByName } from '../services/productService';
 import { jwtDecode } from 'jwt-decode';
 
-// util simple para normalizar strings
+// para normalizar strings
 const normalize = (s='') => s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 
-// 🧩 Componente para mostrar cada autor
+// Componente para mostrar cada autor
 const AuthorCard = ({ author, onEdit, canEdit, canDelete, onDelete }) => {
   const navigate = useNavigate();
   const [opening, setOpening] = useState(false);
@@ -58,7 +58,6 @@ const AuthorCard = ({ author, onEdit, canEdit, canDelete, onDelete }) => {
         setErrorOpen(true);
       }
     } catch (e) {
-      console.error('Error localizando producto por nombre:', e);
       setErrorMsg('No se pudo abrir el producto.');
       setErrorOpen(true);
     } finally {
@@ -133,7 +132,7 @@ const AuthorCard = ({ author, onEdit, canEdit, canDelete, onDelete }) => {
           </List>
         </>
       )}
-      {/* Modal de error para navegación de producto */}
+      {/* Modal de error */}
       <Dialog open={errorOpen} onClose={() => setErrorOpen(false)}>
         <DialogTitle>Error</DialogTitle>
         <DialogContent>
@@ -147,41 +146,36 @@ const AuthorCard = ({ author, onEdit, canEdit, canDelete, onDelete }) => {
   );
 };
 
-const PAGE_SIZE = 200; // Traemos más autores de una sola vez para filtrar localmente
+const PAGE_SIZE = 200;
 
 const initialForm = { name:'', surname:'', bio:'', birthDate:'', deathDate:'', nationality:'', birthPlace:'' };
 
 const AuthorProfile = () => {
-  // Detectar si el usuario es crítico decodificando el JWT localmente
   const token = localStorage.getItem('token');
   const decoded = token ? jwtDecode(token) : {};
   const userRole = decoded.role;
   const isAdmin = userRole === 'ADMIN';
   const isCritic = userRole === 'CRITIC';
 
-  const [authors, setAuthors] = useState([]); // lista filtrada mostrada
-  const [allAuthors, setAllAuthors] = useState([]); // cache completa
-  const [page, setPage] = useState(1); // 1-based UI
+  const [authors, setAuthors] = useState([]);
+  const [allAuthors, setAllAuthors] = useState([]);
+  const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // filtros
   const [nameFilter, setNameFilter] = useState('');
   const [nationalityFilter, setNationalityFilter] = useState('');
 
-  // dialog estado
   const [openDialog, setOpenDialog] = useState(false);
   const [formData, setFormData] = useState(initialForm);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  // estado del dialogo de eliminación
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [authorToDelete, setAuthorToDelete] = useState(null);
 
-  // nuevo estado para nacionalidades únicas
   const [nationalities, setNationalities] = useState([]);
 
   const fetchAuthors = useCallback(async () => {
@@ -194,7 +188,6 @@ const AuthorProfile = () => {
       setAuthors(Array.isArray(list) ? list : []);
       if (raw.totalPages) setTotalPages(raw.totalPages); else setTotalPages(1);
     } catch (e) {
-      console.error(e);
       setError('No se pudieron cargar los autores');
     } finally {
       setLoading(false);
@@ -206,7 +199,7 @@ const AuthorProfile = () => {
   }, [fetchAuthors]);
 
   useEffect(() => {
-    // Calcular nacionalidades únicas solo a partir de allAuthors iniciales
+    // Calcula nacionalidades únicas
     const fetchAllNats = async () => {
       const raw = await getAllAuthors(0, PAGE_SIZE);
       const list = raw.content || raw || [];
@@ -218,14 +211,13 @@ const AuthorProfile = () => {
   }, []);
 
 
-  // Buscar autores en el backend solo al presionar Buscar
+  // busca cuando se apreta el boton
   const handleBuscarAutores = async () => {
     setLoading(true);
     setError('');
     try {
       let list = [];
       let totalPages = 1;
-      // Si ambos filtros, primero busca por nombre, luego filtra por nacionalidad en front
       if (nameFilter.trim() && nationalityFilter.trim()) {
         const res = await getAuthorByName(nameFilter.trim());
         let arr = res.content || res || [];
@@ -307,7 +299,6 @@ const AuthorProfile = () => {
       setSaving(true);
       setFormError('');
       const payload = { ...formData };
-      // Convertir strings vacíos de fechas a null
       if (!payload.birthDate) payload.birthDate = null;
       if (!payload.deathDate) payload.deathDate = null;
       if (editingId) {
@@ -350,14 +341,15 @@ const AuthorProfile = () => {
     setAuthorToDelete(null);
   };
 
-  // paginación local (si quisieras paginar la lista filtrada manualmente)
   const pageSizeLocal = 20;
   const paginatedAuthors = authors.slice((page-1)*pageSizeLocal, page*pageSizeLocal);
   const totalPagesLocal = Math.ceil(authors.length / pageSizeLocal) || 1;
 
   return (
     <ThemeProvider theme={theme}>
-      <Container maxWidth="md" sx={{ mt: 4, mb:8 }}>
+      <Box sx={{ minHeight: '100vh', backgroundColor: theme.palette.background.default, pt: 4, px: 3 }}>
+      <Container maxWidth="md" sx={{ py: 4, backgroundColor: theme.palette.background.default, minHeight: '100vh' }}>
+        <Paper elevation={1} sx={{ p: 4, borderRadius: 3 }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
           <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
             Autores
@@ -439,7 +431,6 @@ const AuthorProfile = () => {
             />
           </Box>
         )}
-      </Container>
 
       <Dialog open={openDialog} onClose={() => !saving && setOpenDialog(false)} fullWidth maxWidth="sm">
         <DialogTitle>{editingId ? 'Editar Autor' : 'Nuevo Autor'}</DialogTitle>
@@ -512,6 +503,9 @@ const AuthorProfile = () => {
           <Button onClick={handleDeleteConfirm} color="error" variant="contained" disabled={saving}>{saving ? 'Eliminando...' : 'Eliminar'}</Button>
         </DialogActions>
       </Dialog>
+        </Paper>
+      </Container>
+      </Box>
     </ThemeProvider>
   );
 };

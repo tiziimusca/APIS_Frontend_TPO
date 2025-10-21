@@ -17,6 +17,7 @@ import {
   Button,
   Grid,
   Autocomplete,
+  Paper,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -37,7 +38,6 @@ const ProductDetail = () => {
   const [error, setError] = useState('');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  // Edición
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -51,15 +51,12 @@ const ProductDetail = () => {
     authorId: '',
   });
 
-  // Autores para selector
   const [authors, setAuthors] = useState([]);
   const [authorsLoading, setAuthorsLoading] = useState(false);
   const [selectedAuthor, setSelectedAuthor] = useState(null);
 
-  // Eliminación
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  // Detectar rol del usuario
   const token = localStorage.getItem('token');
   const decoded = token ? jwtDecode(token) : {};
   const userRole = decoded.role;
@@ -73,7 +70,6 @@ const ProductDetail = () => {
         const data = await getProductById(id);
         setProduct(data);
       } catch (err) {
-        console.error(err);
         setError('No se pudo cargar el producto');
       } finally {
         setLoading(false);
@@ -82,12 +78,10 @@ const ProductDetail = () => {
     if (id) fetchProduct();
   }, [id]);
 
-  // Reiniciar índice de imagen al cambiar de producto
   useEffect(() => {
     setCurrentImageIndex(0);
   }, [product?.imageUrls]);
 
-  // Abrir modal de edición
   const openEdit = () => {
     setFormData({
       productName: product.productName || '',
@@ -117,19 +111,17 @@ const ProductDetail = () => {
     loadAuthors();
   };
 
-  // Cerrar modal de edición
   const closeEdit = () => {
     setEditOpen(false);
     setFormError('');
   };
 
-  // Manejar cambios en el formulario
   const handleFormChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Validar formulario
+  // Validaciones
   const validate = () => {
     if (!formData.productName.trim()) return 'El nombre del producto es requerido';
     if (!formData.description.trim()) return 'La descripción es requerida';
@@ -141,7 +133,6 @@ const ProductDetail = () => {
     return '';
   };
 
-  // Guardar cambios
   const handleSave = async () => {
     const err = validate();
     if (err) {
@@ -166,30 +157,25 @@ const ProductDetail = () => {
       setProduct(updatedProduct);
       closeEdit();
     } catch (error) {
-      console.error(error);
       setFormError('Error al actualizar el producto');
     } finally {
       setSaving(false);
     }
   };
 
-  // Abrir diálogo de eliminación
   const handleDeleteRequest = () => {
     setDeleteDialogOpen(true);
   };
 
-  // Cancelar eliminación
   const handleCancelDelete = () => {
     setDeleteDialogOpen(false);
   };
 
-  // Confirmar eliminación
   const handleDeleteConfirm = async () => {
     try {
       await deleteProduct(id);
       navigate('/gallery');
     } catch (error) {
-      console.error('Error al eliminar el producto:', error);
       setError('No se pudo eliminar el producto');
     } finally {
       setDeleteDialogOpen(false);
@@ -220,9 +206,10 @@ const ProductDetail = () => {
 
   return (
     <ThemeProvider theme={theme}>
+      <Box sx={{ minHeight: '100vh', backgroundColor: theme.palette.background.default, pt: 4, px: 3 }}>
+      <Paper elevation={1} sx={{ p: 0.5, borderRadius: 3, mr: 20, ml: 20 }}>
       <Container maxWidth="md" sx={{ mt: 5 }}>
         <Card>
-          {/* Visor de imágenes con carrusel simple */}
           <Box sx={{ position: 'relative' }}>
             <CardMedia
               component="img"
@@ -232,7 +219,6 @@ const ProductDetail = () => {
               sx={{ objectFit: 'cover' }}
             />
 
-            {/* Controles anterior/siguiente */}
             {(product.imageUrls?.length || 0) > 1 && (
               <>
                 <IconButton
@@ -277,7 +263,6 @@ const ProductDetail = () => {
             )}
           </Box>
 
-          {/* Miniaturas */}
           {(product.imageUrls?.length || 0) > 1 && (
             <Box sx={{ px: 2, pb: 2, pt: 1 }}>
               <Grid container spacing={1}>
@@ -348,7 +333,6 @@ const ProductDetail = () => {
           </CardContent>
         </Card>
 
-          {/* Diálogo de edición */}
           <Dialog open={editOpen} onClose={closeEdit} fullWidth maxWidth="sm">
             <DialogTitle>Editar Producto</DialogTitle>
             <DialogContent>
@@ -460,7 +444,6 @@ const ProductDetail = () => {
             </DialogActions>
           </Dialog>
 
-          {/* Diálogo de eliminación */}
           <Dialog open={deleteDialogOpen} onClose={handleCancelDelete}>
             <DialogTitle>Confirmar eliminación</DialogTitle>
             <DialogContent>
@@ -476,6 +459,8 @@ const ProductDetail = () => {
             </DialogActions>
           </Dialog>
       </Container>
+      </Paper>
+      </Box>
     </ThemeProvider>
   );
 }

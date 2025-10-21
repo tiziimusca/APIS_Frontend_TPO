@@ -32,18 +32,17 @@ export default function Dashboard() {
   const [userPage, setUserPage] = React.useState(1);
   const [userTotalPages, setUserTotalPages] = React.useState(1);
   const [userLoading, setUserLoading] = React.useState(false);
-  // Artworks
+  // Productos
   const [artworks, setArtworks] = React.useState([]);
   const [artPage, setArtPage] = React.useState(1);
   const [artTotalPages, setArtTotalPages] = React.useState(1);
   const [artLoading, setArtLoading] = React.useState(false);
-  // Transactions
+  // transacciones
   const [transactions, setTransactions] = React.useState([]);
   const [txPage, setTxPage] = React.useState(1);
   const [txTotalPages, setTxTotalPages] = React.useState(1);
   const [txLoading, setTxLoading] = React.useState(false);
 
-  // Dialogs
   const [openAddUser, setOpenAddUser] = React.useState(false);
   const [newUser, setNewUser] = React.useState({ 
     name: '', 
@@ -69,7 +68,6 @@ export default function Dashboard() {
   const [errorMessage, setErrorMessage] = React.useState('');
   const [editErrorMessage, setEditErrorMessage] = React.useState('');
 
-  // Fetch users
   React.useEffect(() => {
     setUserLoading(true);
     getAllUsers(userPage - 1, 10)
@@ -81,7 +79,6 @@ export default function Dashboard() {
       .finally(() => setUserLoading(false));
   }, [userPage]);
 
-  // Fetch artworks
   React.useEffect(() => {
     setArtLoading(true);
     getAllProducts(artPage - 1, 10)
@@ -93,7 +90,6 @@ export default function Dashboard() {
       .finally(() => setArtLoading(false));
   }, [artPage]);
 
-  // Fetch transactions
   React.useEffect(() => {
     setTxLoading(true);
     getAllPurchases(txPage - 1, 10)
@@ -105,7 +101,6 @@ export default function Dashboard() {
       .finally(() => setTxLoading(false));
   }, [txPage]);
 
-  // Handlers for dialogs and user actions
   const handleNavClick = (idx) => setSelectedNav(idx);
   const handleOpenAddUser = () => setOpenAddUser(true);
   const handleCloseAddUser = () => {
@@ -147,7 +142,6 @@ export default function Dashboard() {
     // Llamada al endpoint de registro para crear el usuario
     register(userToRegister)
       .then(() => {
-        // Recargar la lista de usuarios
         getAllUsers(userPage - 1, 10)
           .then(res => {
             setUserList(res.content || []);
@@ -203,10 +197,8 @@ export default function Dashboard() {
       }
     }
     
-    // Llamada al backend para actualizar el usuario
     updateUser(editUser.userId, editUserData)
       .then(() => {
-        // Recargar la lista de usuarios
         getAllUsers(userPage - 1, 10)
           .then(res => {
             setUserList(res.content || []);
@@ -217,7 +209,6 @@ export default function Dashboard() {
         setEditUser(null);
       })
       .catch(err => {
-        console.error('Error al actualizar usuario:', err);
         setEditErrorMessage('Error al actualizar usuario. Por favor, intente de nuevo.');
       });
   };
@@ -227,10 +218,8 @@ export default function Dashboard() {
   };
   const handleDeleteUser = (user) => setDeleteUserDialog(user);
   const handleConfirmDeleteUser = () => {
-    // Llamada al backend para eliminar el usuario
     deleteUser(deleteUserDialog.userId)
       .then(() => {
-        // Recargar la lista de usuarios
         getAllUsers(userPage - 1, 10)
           .then(res => {
             setUserList(res.content || []);
@@ -241,7 +230,6 @@ export default function Dashboard() {
       })
       .catch(err => {
         console.error('Error al eliminar usuario:', err);
-        // El error de delete no se muestra en un diálogo, se podría agregar un Snackbar si es necesario
       });
   };
   const handleCloseDeleteUser = () => setDeleteUserDialog(null);
@@ -685,7 +673,6 @@ export default function Dashboard() {
             <Button onClick={handleSaveEditUser} variant="contained">Guardar</Button>
           </DialogActions>
         </Dialog>
-        {/* Delete User Dialog */}
         <Dialog open={!!deleteUserDialog} onClose={handleCloseDeleteUser} maxWidth="xs" fullWidth>
           <DialogTitle>Eliminar Usuario</DialogTitle>
           <DialogContent dividers>

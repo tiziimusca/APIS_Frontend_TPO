@@ -1,6 +1,5 @@
 import api from './api';
 
-// ✅ POST /images → requiere envío de archivo (multipart/form-data)
 export const createImage = (file, productId) => {
   const formData = new FormData();
   formData.append('file', file);
@@ -20,7 +19,6 @@ export const createImage = (file, productId) => {
     });
 };
 
-// ✅ GET /images/{id}
 export const getImageById = (id) => {
   return api.get(`/images/${id}`)
     .then(res => res.data)
@@ -30,7 +28,6 @@ export const getImageById = (id) => {
     });
 };
 
-// ✅ GET /images
 export const getAllImages = (page = 0, size = 10) => {
   return api.get(`/images?page=${page}&size=${size}`)
     .then(res => res.data)
@@ -40,7 +37,6 @@ export const getAllImages = (page = 0, size = 10) => {
     });
 };
 
-// ✅ PUT /images/{id}
 export const updateImage = (id, imageData) => {
   return api.put(`/images/${id}`, imageData)
     .then(res => res.data)
@@ -50,7 +46,6 @@ export const updateImage = (id, imageData) => {
     });
 };
 
-// ✅ DELETE /images/{id}
 export const deleteImage = (id) => {
   return api.delete(`/images/${id}`)
     .then(res => res.data)

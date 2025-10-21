@@ -17,14 +17,6 @@ import SearchIcon from '@mui/icons-material/Search';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import CloseIcon from '@mui/icons-material/Close';
 
-const mainContainerSx = {
-  display: "flex",
-  gap: 4,
-  px: 6,
-  py: 4,
-  pb: 6, // Espacio para el footer
-};
-
 const filtersColumnSx = {
   width: 250,
   flexShrink: 0,
@@ -37,17 +29,11 @@ const filtersColumnSx = {
   flexDirection: "column",
   justifyContent: "space-between",
   height: "fit-content",
-  maxHeight: "calc(100vh - 120px)", // Limitar altura máxima
-  overflowY: "auto", // Scroll interno si es necesario
+  maxHeight: "calc(100vh - 120px)",
+  overflowY: "auto",
   position: "sticky",
-  top: 100, // Mantener fijo con margen desde arriba
-  alignSelf: "flex-start", // Alinear al inicio
-};
-
-const autocompleteSx = {
-  backgroundColor: "white",
-  borderRadius: 1,
-  "& .MuiOutlinedInput-root": { borderRadius: 2 },
+  top: 100,
+  alignSelf: "flex-start",
 };
 
 export default function HomePage() {
@@ -79,10 +65,9 @@ useEffect(() => {
       const data = await getAllPublications(pageIndex, publicacionesPorPagina, filters);
       
       if (data && data.content) {
-        setPublicaciones(data.content);      // Guardamos el "original"
-        setFilteredPublications(data.content); // Mostramos todo al principio
+        setPublicaciones(data.content);
+        setFilteredPublications(data.content);
         setTotalPages(data.totalPages);
-        console.log("Publicaciones cargadas:", data.content);
       }
     } catch (error) {
       console.error("Error al cargar publicaciones:", error);
@@ -95,12 +80,10 @@ useEffect(() => {
 useEffect(() => {
   let result = publicaciones;
 
-  // Filtro de descuento: solo publicaciones con descuento distinto de 0
   if (hasDiscount) {
     result = result.filter((pub) => Number(pub?.discount ?? 0) !== 0);
   }
 
-  // Filtro de búsqueda por nombre o autor
   if (searchTerm) {
     const term = searchTerm.toLowerCase();
     result = result.filter(
@@ -113,18 +96,16 @@ useEffect(() => {
   setFilteredPublications(result);
 }, [searchTerm, publicaciones, hasDiscount]);
 
-  // Función para cambiar de página
   const paginate = (event, pageNumber) => {
     setPagina(pageNumber);
   };
   
-  // Función para limpiar filtros
   const handleClearFilters = () => {
     setPublicationType([]);
     setHasDiscount(false);
     setPrice(10000);
     setMinPrice(0);
-    setPagina(1); // volvemos a la página 1.
+    setPagina(1);
   };
 
   const filterProps = {
@@ -133,7 +114,6 @@ useEffect(() => {
     options: { categorias: ["listing", "auction", "rental"] },
     onClearFilters: handleClearFilters,
   };
-
 
    return (
     <ThemeProvider theme={theme}>
@@ -184,7 +164,6 @@ useEffect(() => {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
 
-              {/* botón para limpiar texto cuando hay contenido */}
               {searchTerm ? (
                 <IconButton
                   aria-label="clear"
@@ -202,7 +181,6 @@ useEffect(() => {
                 sx={{ p: '8px 12px', ml: 0.5 }}
                 aria-label="search"
                 onClick={() => {
-                  /* mantener la búsqueda reactiva por searchTerm (useEffect). Aquí podemos forzar pagina 1 */
                   setPagina(1);
                 }}
               >
@@ -219,7 +197,6 @@ useEffect(() => {
 
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
                 {filteredPublications.map((value) => (
-                  console.log("Rendering CardPubli with id:", value.publicationId),
                   <Box
                     key={value.publicationId}
 

@@ -67,7 +67,6 @@ export default function PublicationDetail() {
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const currentUserAvatar = user?.image || null;
 
-  // Precio con promoción (mismo criterio que CardPubli)
   const { hasDiscount, finalPrice, percentDiscount, safePrice } = useMemo(() => {
     const p = typeof pub?.price === 'number' && !Number.isNaN(pub?.price) ? pub.price : Number(pub?.price) || 0;
     const d = typeof pub?.discount === 'number' && !Number.isNaN(pub?.discount) ? pub.discount : Number(pub?.discount) || 0;
@@ -79,20 +78,18 @@ export default function PublicationDetail() {
 
   const currency = useMemo(() => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }), []);
 
-  // intenta distintas variantes del nombre del autor hasta encontrar uno que devuelva resultado
   const fetchAuthorWithFallback = async (authorName) => {
     if (!authorName) return null;
     const variants = [];
     const trimmed = authorName.trim();
     variants.push(trimmed); // original
-    variants.push(encodeURIComponent(trimmed)); // encoded por si acaso
+    variants.push(encodeURIComponent(trimmed));
     const parts = trimmed.split(/\s+/);
     if (parts.length > 1) {
-      variants.push(parts.slice(-1).join(" ")); // último token (apellido)
-      variants.push(parts.slice(-2).join(" ")); // últimos dos tokens (ej. "Van Gogh")
-      variants.push(parts[0]); // primer nombre
+      variants.push(parts.slice(-1).join(" "));
+      variants.push(parts.slice(-2).join(" "));
+      variants.push(parts[0]);
     }
-    // quitar duplicados preservando orden
     const tried = [];
     for (const v of variants) {
       if (!v) continue;
@@ -102,12 +99,10 @@ export default function PublicationDetail() {
         const a = await getAuthorByName(v);
         if (a) return a;
       } catch (err) {
-        // Si 404 probamos la siguiente variante silenciosamente
         if (err?.response?.status === 404) {
           console.info(`Autor no encontrado con variante "${v}", intentando otra variante.`);
           continue;
         }
-        // otros errores los relanzamos para debug
         throw err;
       }
     }
@@ -133,61 +128,45 @@ export default function PublicationDetail() {
             setUserRole(userRoleDecoded);
             setIsLoggedIn(true);
           } catch (e) {
-            console.error("Error decodificando token:", e);
             setIsLoggedIn(false);
           }
         }
 
-        // Obtener publicación
         const publicationData = await getPublicationById(id);
-        console.log("Publicación recibida:", publicationData);
         setPub(publicationData);
 
-        // Obtener producto
         try {
           const productData = await getProductsByName(publicationData.productName);
-          console.log("Producto recibido:", productData);
           if (productData && productData.length > 0) {
             setProduct(productData);
 
-            console.log("UserId para inventario:", localUserId);
-            console.log("ProductId para inventario:", productData[0].productId);
 
-            // usar localUserId (no el state userId, que puede no estar actualizado aún)
             if (localUserId) {
               try {
                 const inventoryData = await getInventoryByUserAndProduct(localUserId, productData[0].productId);
-                console.log("Inventario recibido:", inventoryData);
                 setInventory(inventoryData);
               } catch (invErr) {
-                console.error("Error al obtener inventario:", invErr);
                 setInventory(null);
               }
             }
 
-            // Obtener autor solo si hay un producto y un nombre de autor
             if (productData[0].authorName) {
               try {
                 const authorData = await fetchAuthorWithFallback(productData[0].authorName);
                 if (authorData) {
-                  console.log("Autor recibido:", authorData);
                   setAuthor(authorData);
                 } else {
-                  console.info(`No se encontró autor para "${productData[0].authorName}".`);
                   setAuthor(null);
                 }
               } catch (authorError) {
-                console.error("Error al obtener autor:", authorError);
                 setAuthor(null);
               }
             }
           }
         } catch (productError) {
-          console.error("Error al obtener producto:", productError);
           setProduct(null);
         }
 
-        // Cargar comentarios
         try {
           const comments = await getCommentsByPublicationId(publicationData.publicationId);
           const comentariosConUsuario = comments.map((c) => ({
@@ -201,11 +180,9 @@ export default function PublicationDetail() {
           }));
           setComentarios(comentariosConUsuario);
         } catch (commentsError) {
-          console.error("Error al cargar comentarios:", commentsError);
           setComentarios([]);
         }
 
-        // Cargar favoritos solo si el usuario está logueado y no es crítico
         if (localUserId && userRoleDecoded !== 'CRITIC') {
           try {
             const favoritos = await getFavouritesByUserId(localUserId);
@@ -219,7 +196,6 @@ export default function PublicationDetail() {
           }
         }
       } catch (error) {
-        console.error("Error general al cargar datos:", error);
         setPub(null);
       }
     };
@@ -233,12 +209,11 @@ export default function PublicationDetail() {
     const token = localStorage.getItem("token");
     if (!token) return;
 
-    // decodificar token y obtener campos posibles
     const decoded = jwtDecode(token);
     const uid = decoded.userId ?? decoded.sub ?? decoded.id;
     const urole = decoded.role ?? "";
 
-    const currentDate = new Date().toLocaleDateString("en-CA"); // "YYYY-MM-DD"
+    const currentDate = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
 
     const commentData = {
       publicationId: pub.publicationId,
@@ -250,13 +225,11 @@ export default function PublicationDetail() {
     try {
       const nuevoComentario = await createComment(commentData);
 
-      // normalizar id/fecha/texto desde la respuesta del servidor si vienen
       const createdId =
         nuevoComentario.commentId ?? nuevoComentario.id ?? nuevoComentario.comment_id;
       const createdDate = nuevoComentario.commentDate ?? nuevoComentario.comment_date ?? currentDate;
       const createdText = nuevoComentario.description ?? commentData.description;
 
-      // Mostrar el mismo formato de nombre que el backend entrega en listados (nombre + apellido)
       const displayName =
         nuevoComentario.userName ??
         (decoded.firstName && decoded.lastName
@@ -264,7 +237,7 @@ export default function PublicationDetail() {
           : decoded.name ?? decoded.sub ?? "Tú");
 
       const commentObj = {
-        id: createdId ?? `temp-${Date.now()}`, // fallback temporal si backend no devuelve id
+        id: createdId ?? `temp-${Date.now()}`,
         userId: uid,
         usuario: displayName,
         avatar: currentUserAvatar || null,
@@ -277,7 +250,6 @@ export default function PublicationDetail() {
       setNuevo("");
     } catch (error) {
       console.error("Error al enviar comentario:", error);
-      // opcional: mostrar modal/feedback de error
     }
   };
 
@@ -292,9 +264,6 @@ export default function PublicationDetail() {
     const token = localStorage.getItem("token");
     if (!token) return;
     const { userId } = jwtDecode(token);
-
-    console.log("Estado actual de fav:", fav);
-    console.log("Favorito actual:", favorito);
 
     if (fav) {
       await deleteFavourite(favorito.favouriteId);
@@ -340,7 +309,6 @@ export default function PublicationDetail() {
   };
 
   const handleAddToCart = () => {
-    // usar exclusivamente inventory.stock como fuente de verdad
     const stockDisponible = Number(inventory?.stock ?? 0);
 
     if (stockDisponible <= 0) {
@@ -358,7 +326,7 @@ export default function PublicationDetail() {
       return;
     }
 
-    // Simular localmente la resta de stock (sin llamar al backend)
+    // simula actualización de stock localmente
     setInventory((prev) => {
       if (!prev) return prev;
       const prevStock = Number(prev.stock ?? 0);
@@ -366,7 +334,6 @@ export default function PublicationDetail() {
       return { ...prev, stock: newStock };
     });
 
-    // En esta etapa no persistimos carrito ni emitimos eventos globales
     handlePurchaseModalClose();
     setShowSuccessMessage(true);
     setTimeout(() => setShowSuccessMessage(false), 3000);
@@ -457,7 +424,7 @@ export default function PublicationDetail() {
             <Box
               sx={{
                 flex: 1,
-                bgcolor: "primary.light",
+                bgcolor: "background.paper",
                 p: 3,
                 borderRadius: 2,
                 boxShadow: 3,
@@ -609,7 +576,6 @@ export default function PublicationDetail() {
               label="Cantidad"
               value={purchaseQuantity}
               onChange={(e) => {
-                // permitir escritura libre pero no permitir valores negativos; validación final en handleAddToCart
                 const val = Number(e.target.value) || 0;
                 setPurchaseQuantity(val);
                 setPurchaseError("");
@@ -619,7 +585,6 @@ export default function PublicationDetail() {
               InputProps={{
                 inputProps: {
                   min: 1,
-                  // max según inventory.stock; si no hay inventory, se muestra 1 pero el botón queda deshabilitado
                   max: inventory ? Number(inventory.stock ?? 0) : 1,
                 }
               }}

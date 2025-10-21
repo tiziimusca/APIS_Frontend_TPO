@@ -33,15 +33,10 @@ export const Login = () => {
 
     try {
       await login(form.email, form.password);
-      
-      // Si llegamos aquí, el login fue exitoso
-      console.log("Login exitoso");
-      
-      // Redirigir al usuario
-      navigate("/");
+            
+      navigate("/marketplace");
       
     } catch (err) {
-      console.error("Error en login:", err);
       setError(
         "Error al iniciar sesión. Verifica tus credenciales."
       );

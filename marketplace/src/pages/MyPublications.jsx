@@ -20,14 +20,14 @@ import CloseIcon from "@mui/icons-material/Close";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
 import { jwtDecode } from "jwt-decode";
-import { getProductsByOwnerId } from "../services/productService"; // ajusta path
+import { getProductsByOwnerId } from "../services/productService";
 import { useNavigate } from "react-router-dom";
 import {
   getPublicationsByOwnerId,
   createPublication,
   updatePublication,
   deletePublication,
-} from "../services/publicationService"; // ajusta path
+} from "../services/publicationService";
 
 const emptyForm = {
   product: null,
@@ -151,7 +151,6 @@ const MyPublications = () => {
       setForm(emptyForm);
       setEditingId(null);
     } catch (err) {
-      console.error("Error al guardar publicación:", err);
       setErrorMessage("Error al guardar la publicación: " + (err.message || "Error desconocido"));
       setOpenErrorModal(true);
     }
@@ -171,7 +170,6 @@ const MyPublications = () => {
       setOpenConfirm(false);
       setDeletingId(null);
     } catch (error) {
-      console.error("Error al eliminar:", error);
       if (error.response?.status === 403) {
         setErrorMessage("No tienes permisos para eliminar esta publicación");
       } else {
@@ -181,7 +179,6 @@ const MyPublications = () => {
     }
   };
 
-  // Modificar el botón de Nueva Publicación para que limpie el formulario
   const handleOpenNewPublication = () => {
     setForm(emptyForm);
     setEditingId(null);
@@ -209,7 +206,6 @@ const MyPublications = () => {
             mt: 4,
           }}
         >
-          {/* Encabezado */}
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
             <Typography variant="h4" fontWeight="bold" color="text.primary">
               Mis Publicaciones
@@ -224,7 +220,6 @@ const MyPublications = () => {
             </Button>
           </Box>
 
-          {/* Lista de publicaciones */}
           <Grid container spacing={3}>
             {publications.map((pub) => (
               <Grid item xs={12} md={6} lg={4} key={pub.id}>
@@ -309,7 +304,6 @@ const MyPublications = () => {
         </Paper>
       </Box>
 
-      {/* Modal Crear/Editar */}
       <Dialog
         open={openForm}
         onClose={() => setOpenForm(false)}
@@ -383,7 +377,6 @@ const MyPublications = () => {
         </DialogActions>
       </Dialog>
 
-      {/* Modal Confirmación de Eliminación */}
       <Dialog
         open={openConfirm}
         onClose={() => setOpenConfirm(false)}
@@ -415,7 +408,6 @@ const MyPublications = () => {
         </DialogActions>
       </Dialog>
 
-      {/* Modal de Error */}
       <Dialog
         open={openErrorModal}
         onClose={() => setOpenErrorModal(false)}

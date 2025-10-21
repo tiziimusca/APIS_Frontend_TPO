@@ -5,7 +5,7 @@ import { useCart } from "../contexts/CartContext"
 import { AppBar, Toolbar, Typography, Button, Badge, Box, Container, Menu, MenuItem } from "@mui/material"
 import { ShoppingCart as ShoppingCartIcon, Person as PersonIcon } from "@mui/icons-material"
 import { jwtDecode } from "jwt-decode"
-import logo from "../assets/logo.png"
+import logo from "../assets/logo.webp"
 
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth()
@@ -14,14 +14,13 @@ export default function Navbar() {
   const [anchorEl, setAnchorEl] = useState(null)
   const open = Boolean(anchorEl)
 
-  // Decodificar el JWT para obtener el rol y la imagen
+  // Decodifica JWT para rol y imagen
   const getUserData = () => {
     if (!user?.access_token) return { role: null, profilePhoto: null }
     try {
       const payload = jwtDecode(user.access_token)
       return {
         role: payload.role || null,
-        // Priorizar foto actualizada del contexto sobre la del token
         profilePhoto: user.prophilePhoto || user.image || null
       }
     } catch (error) {
@@ -71,9 +70,10 @@ export default function Navbar() {
                   fontWeight: 700,
                   color: "primary",
                   whiteSpace: 'nowrap',
+                  fontSize: { xs: '1.4rem', sm: '1.7rem', md: '2rem' }
                 }}
               >
-                ArtMarket
+                Artic
               </Typography>
             </Box>
 
@@ -88,7 +88,7 @@ export default function Navbar() {
               flexWrap: 'wrap'
             }}
           >
-            <Button component={RouterLink} to="/" color="inherit" sx={{ fontWeight: 500 }}>
+            <Button component={RouterLink} to="/marketplace" color="inherit" sx={{ fontWeight: 500 }}>
               Marketplace
             </Button>
             <Button component={RouterLink} to="/gallery" color="inherit" sx={{ fontWeight: 500 }}>
@@ -128,7 +128,7 @@ export default function Navbar() {
             )}
           </Box>
 
-          {/* Derecha: Login o iconos de usuario autenticado */}
+          {/* Derecha: Login o cosas de usuario autenticado */}
           <Box sx={{ display: 'flex', alignItems: 'center', flex: '0 0 auto', gap: 2 }}>
             {isAuthenticated ? (
               <>

@@ -1,6 +1,5 @@
 import api from './api';
 
-// ✅ POST /products → no requiere JWT
 export const createProduct = (productData) => {
   return api.post('/products', productData)
     .then(res => res.data)
@@ -10,7 +9,6 @@ export const createProduct = (productData) => {
     });
 };
 
-// ✅ GET /products/{id} → requiere JWT
 export const getProductById = (id) => {
   return api.get(`/products/${id}`)
     .then(res => res.data)
@@ -20,7 +18,6 @@ export const getProductById = (id) => {
     });
 };
 
-// ✅ GET /products → no requiere JWT
 export const getAllProducts = (page = 0, size = 10) => {
   return api.get(`/products?page=${page}&size=${size}`)
     .then(res => res.data)
@@ -30,7 +27,6 @@ export const getAllProducts = (page = 0, size = 10) => {
     });
 };
 
-// ✅ PUT /products/{id} → requiere JWT
 export const updateProduct = (id, productData) => {
   return api.put(`/products/${id}`, productData)
     .then(res => res.data)
@@ -40,7 +36,6 @@ export const updateProduct = (id, productData) => {
     });
 };
 
-// ✅ DELETE /products/{id} → requiere JWT
 export const deleteProduct = (id) => {
   return api.delete(`/products/${id}`)
     .then(res => res.data)
@@ -50,7 +45,6 @@ export const deleteProduct = (id) => {
     });
 };
 
-// ✅ GET /products/search/{productName}
 export const getProductsByName = (productName) => {
   return api.get(`/products/search/${productName}`)
     .then(res => res.data)
@@ -60,7 +54,6 @@ export const getProductsByName = (productName) => {
     });
 };
 
-// ✅ GET /products/search/description/{description}
 export const getProductsByDescription = (description) => {
   return api.get(`/products/search/description/${description}`)
     .then(res => res.data)
@@ -70,7 +63,6 @@ export const getProductsByDescription = (description) => {
     });
 };
 
-// ✅ GET /products/search/author/{authorName}
 export const getProductsByAuthor = (authorName) => {
   return api.get(`/products/search/author/${authorName}`)
     .then(res => res.data)
@@ -80,7 +72,6 @@ export const getProductsByAuthor = (authorName) => {
     });
 };
 
-// ✅ GET /products/search/cathegory/{cathegory}
 export const getProductsByCathegory = (cathegory) => {
   return api.get(`/products/search/cathegory/${cathegory}`)
     .then(res => res.data)
@@ -90,7 +81,6 @@ export const getProductsByCathegory = (cathegory) => {
     });
 };
 
-// ✅ GET /products/search/technic/{technic}
 export const getProductsByTechnic = (technic) => {
   return api.get(`/products/search/technic/${technic}`)
     .then(res => res.data)
@@ -100,7 +90,6 @@ export const getProductsByTechnic = (technic) => {
     });
 };
 
-// ✅ GET /products/search/creationDate?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD
 export const getProductsByCreationDate = (startDate, endDate) => {
   return api.get(`/products/search/creationDate?startDate=${startDate}&endDate=${endDate}`)
     .then(res => res.data)
@@ -110,7 +99,6 @@ export const getProductsByCreationDate = (startDate, endDate) => {
     });
 };
 
-// ✅ GET /products/search/pictureState/{pictureState}
 export const getProductsByPictureState = (pictureState) => {
   return api.get(`/products/search/pictureState/${pictureState}`)
     .then(res => res.data)
@@ -129,7 +117,6 @@ export const patchProduct = (id, productData) => {
     });
 };
 
-// ✅ GET /products/owner/{ownerId}
 export const getProductsByOwnerId = (ownerId) => {
   return api.get(`/products/owner/${ownerId}`)
     .then(res => res.data)

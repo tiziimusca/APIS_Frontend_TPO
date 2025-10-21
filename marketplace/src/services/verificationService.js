@@ -1,6 +1,5 @@
 import api from './api';
 
-// ✅ POST /verifications
 export const createVerification = (verificationData) => {
   return api.post('/verifications', verificationData)
     .then(res => res.data)
@@ -10,7 +9,6 @@ export const createVerification = (verificationData) => {
     });
 };
 
-// ✅ GET /verifications/{id}
 export const getVerificationById = (id) => {
   return api.get(`/verifications/${id}`)
     .then(res => res.data)
@@ -20,7 +18,6 @@ export const getVerificationById = (id) => {
     });
 };
 
-// ✅ GET /verifications
 export const getAllVerifications = (page = 0, size = 10) => {
   return api.get(`/verifications?page=${page}&size=${size}`)
     .then(res => res.data)
@@ -30,7 +27,6 @@ export const getAllVerifications = (page = 0, size = 10) => {
     });
 };
 
-// ✅ PUT /verifications/{id}
 export const updateVerification = (id, verificationData) => {
   return api.put(`/verifications/${id}`, verificationData)
     .then(res => res.data)
@@ -40,7 +36,6 @@ export const updateVerification = (id, verificationData) => {
     });
 };
 
-// ✅ DELETE /verifications/{id}
 export const deleteVerification = (id) => {
   return api.delete(`/verifications/${id}`)
     .then(res => res.data)

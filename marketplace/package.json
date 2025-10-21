@@ -17,6 +17,7 @@
     "autoprefixer": "^10.4.21",
     "axios": "^1.12.2",
     "decode": "^0.3.0",
+    "framer-motion": "^12.23.24",
     "jwd": "^1.1.0",
     "jwt-decode": "^4.0.0",
     "lucide-react": "^0.545.0",
