@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
@@ -11,14 +11,17 @@ import {
   CircularProgress,
 } from "@mui/material";
 import { useAuth } from "../contexts/AuthContext";
+import { useDispatch, useSelector } from "react-redux";
+import { loginUser, clearLoginState } from "../redux/authSlice";
 import theme from "../themes/theme";
 import { ThemeProvider } from "@mui/material/styles";
 
 export const Login = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { updateUser } = useAuth();
+  const dispatch = useDispatch();
+  const { loginStatus, loginError, user } = useSelector((state) => state.auth);
   const [form, setForm] = useState({ email: "", password: "" });
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleChange = (e) => {
@@ -28,22 +31,24 @@ export const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError("");
-
-    try {
-      await login(form.email, form.password);
-            
-      navigate("/marketplace");
-      
-    } catch (err) {
-      setError(
-        "Error al iniciar sesión. Verifica tus credenciales."
-      );
-    } finally {
-      setLoading(false);
-    }
+    dispatch(loginUser({ email: form.email, password: form.password }));
   };
+
+  useEffect(() => {
+    if (loginStatus === "succeeded" && user) {
+      // Mantener AuthContext sincronizado con Redux
+      updateUser(user);
+      navigate("/marketplace");
+    }
+  }, [loginStatus, user, updateUser, navigate]);
+
+  useEffect(() => {
+    // Limpiar estado de login al desmontar
+    return () => {
+      dispatch(clearLoginState());
+    };
+  }, [dispatch]);
 
   return (
     <ThemeProvider theme={theme}>
@@ -74,9 +79,9 @@ export const Login = () => {
             Ingresa con tu cuenta en Artic.
           </Typography>
 
-          {error && (
+          {(error || loginError) && (
             <Alert severity="error" sx={{ mb: 2 }}>
-              {error}
+              {error || loginError}
             </Alert>
           )}
 
@@ -108,7 +113,7 @@ export const Login = () => {
               variant="contained"
               color="primary"
               size="large"
-              disabled={loading || !form.email || !form.password}
+              disabled={loginStatus === "pending" || !form.email || !form.password}
               sx={{
                 py: 1.3,
                 borderRadius: 2,
@@ -118,7 +123,7 @@ export const Login = () => {
                 mt: 2,
               }}
             >
-              {loading ? (
+              {loginStatus === "pending" ? (
                 <CircularProgress size={24} color="inherit" />
               ) : (
                 "Ingresar"

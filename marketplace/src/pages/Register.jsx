@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { register } from "../services/authService";
+import { useDispatch, useSelector } from "react-redux";
+import { registerUser, clearRegisterState } from "../redux/authSlice";
 
 import {
   Box,
@@ -21,6 +22,8 @@ import theme from "../themes/theme";
 
 export const Register = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { registerStatus, registerError } = useSelector((state) => state.auth);
   const [form, setForm] = useState({
     name: "",
     surname: "",
@@ -100,14 +103,13 @@ export const Register = () => {
     verification: form.verification,
   };
 
-  try {
-    console.log("Registrando usuario...", payload);
-    const response = await register(payload);
-    console.log("Usuario registrado:", response);
+  console.log("Registrando usuario...", payload);
+  const action = await dispatch(registerUser(payload));
+  if (action.type.endsWith('/fulfilled')) {
     setDialogMessage("Registro exitoso. Ahora podés iniciar sesión.");
     setSuccessOpen(true);
-  } catch (err) {
-    const msg = err?.response?.data?.message || "Ocurrió un error al registrarte.";
+  } else {
+    const msg = action.payload || registerError || "Ocurrió un error al registrarte.";
     setDialogMessage(msg);
     setErrorOpen(true);
   }
@@ -246,8 +248,9 @@ export const Register = () => {
                 fontSize: "1rem",
                 fontWeight: 600,
               }}
+              disabled={registerStatus === 'pending'}
             >
-              Registrarse
+              {registerStatus === 'pending' ? 'Registrando...' : 'Registrarse'}
             </Button>
           </Box>
 
@@ -270,6 +273,7 @@ export const Register = () => {
               variant="contained"
               onClick={() => {
                 setSuccessOpen(false);
+                dispatch(clearRegisterState());
                 navigate("/login");
               }}
             >
@@ -284,7 +288,7 @@ export const Register = () => {
             <Typography color="error">{dialogMessage}</Typography>
           </DialogContent>
           <DialogActions>
-            <Button variant="contained" onClick={() => setErrorOpen(false)}>Aceptar</Button>
+            <Button variant="contained" onClick={() => { setErrorOpen(false); dispatch(clearRegisterState()); }}>Aceptar</Button>
           </DialogActions>
         </Dialog>
     </ThemeProvider>
