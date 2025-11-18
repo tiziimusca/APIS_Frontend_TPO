@@ -26,57 +26,50 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
-import {
-  getAllProducts,
+import { 
+  fetchProducts, 
+  searchProducts, 
   createProduct,
-  getProductsByName,
-  getProductsByAuthor,
-  getProductsByCathegory,
-  getProductsByTechnic,
-  getProductsByPictureState,
-} from '../services/productService';
-import { getAllAuthors } from '../services/authorService';
-import { createImage } from '../services/imageService';
+  clearSavingError,
+  setPage as setReduxPage,
+  selectProductsAreFresh 
+} from '../redux/productsSlice';
+import { fetchAuthors } from '../redux/authorsSlice';
 import { jwtDecode } from 'jwt-decode';
 import DeleteIcon from '@mui/icons-material/Delete';
 import ImageIcon from '@mui/icons-material/Image';
  
 const Gallery = () => {
+  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { items: products, status, error, totalPages, currentPage, saving, savingError } = useSelector((state) => state.products);
+  const areFresh = useSelector(selectProductsAreFresh);
+  const { items: authors, status: authorsStatus } = useSelector((state) => state.authors);
 
-  const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
   const pageSize = 12;
 
-  const [filterType, setFilterType] = useState('all'); // all, name, author, cathegory, technic, pictureState
+  const [filterType, setFilterType] = useState('all');
   const [filterValue, setFilterValue] = useState('');
   const [appliedFilter, setAppliedFilter] = useState({ type: 'all', value: '' });
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({
     productName: '',
     description: '',
     cathegory: '',
     technic: '',
     creationDate: '',
-    pictureState: 'approved',
+    pictureState: 'pending',
     authorId: '',
   });
 
-  const [authors, setAuthors] = useState([]);
-  const [authorsLoading, setAuthorsLoading] = useState(false);
   const [selectedAuthor, setSelectedAuthor] = useState(null);
 
   const [imageFiles, setImageFiles] = useState([]);
   const [imagePreviews, setImagePreviews] = useState([]);
-  const [uploadingImages, setUploadingImages] = useState(false);
 
   const token = localStorage.getItem('token');
   const decoded = token ? jwtDecode(token) : {};
@@ -91,57 +84,19 @@ const Gallery = () => {
   };
 
   useEffect(() => {
-    fetchProducts();
-  }, [page, appliedFilter]);
-
-  const fetchProducts = async () => {
-    try {
-      setLoading(true);
-      setError('');
-      let res;
-
-      if (appliedFilter.type === 'all' || !appliedFilter.value.trim()) {
-        res = await getAllProducts(page, pageSize);
-      } else if (appliedFilter.type === 'name') {
-        res = await getProductsByName(appliedFilter.value);
-      } else if (appliedFilter.type === 'author') {
-        res = await getProductsByAuthor(appliedFilter.value);
-      } else if (appliedFilter.type === 'cathegory') {
-        res = await getProductsByCathegory(appliedFilter.value);
-      } else if (appliedFilter.type === 'technic') {
-        res = await getProductsByTechnic(appliedFilter.value);
-      } else if (appliedFilter.type === 'pictureState') {
-        res = await getProductsByPictureState(appliedFilter.value);
-      } else {
-        res = await getAllProducts(page, pageSize);
-      }
-
-      const list = res?.content ?? res ?? [];
-
-      if (Array.isArray(res?.content)) {
-        setProducts(list);
-        setTotalPages(res?.totalPages ?? 1);
-      } else {
-        const total = Array.isArray(list) ? list.length : 0;
-        const totalPagesLocal = Math.max(1, Math.ceil(total / pageSize));
-
-        const safePage = page >= totalPagesLocal ? 0 : page;
-        if (safePage !== page) {
-          setPage(0);
-        }
-
-        const start = safePage * pageSize;
-        const end = start + pageSize;
-        const pageItems = Array.isArray(list) ? list.slice(start, end) : [];
-        setProducts(pageItems);
-        setTotalPages(totalPagesLocal);
-      }
-    } catch (err) {
-      setError('No se pudieron cargar los productos');
-    } finally {
-      setLoading(false);
+    const shouldFetch = !areFresh || products.length === 0;
+    
+    if (appliedFilter.type === 'all' && shouldFetch) {
+      dispatch(fetchProducts({ page: currentPage, pageSize }));
+    } else if (appliedFilter.type !== 'all') {
+      dispatch(searchProducts({ 
+        filterType: appliedFilter.type, 
+        filterValue: appliedFilter.value, 
+        page: currentPage, 
+        pageSize 
+      }));
     }
-  };
+  }, [dispatch, currentPage, appliedFilter, areFresh, products.length, pageSize]);
 
   const openCreate = () => {
     setFormData({
@@ -156,27 +111,19 @@ const Gallery = () => {
     setSelectedAuthor(null);
     setImageFiles([]);
     setImagePreviews([]);
-    setFormError('');
+    dispatch(clearSavingError());
     
-    const loadAuthors = async () => {
-      setAuthorsLoading(true);
-      try {
-        const res = await getAllAuthors(0, 200);
-        const list = res?.content ?? res ?? [];
-        setAuthors(list);
-      } catch (e) {
-        console.error('Error cargando autores:', e);
-      } finally {
-        setAuthorsLoading(false);
-      }
-    };
-    loadAuthors();
+    // Cargar autores desde Redux si no están ya cargados
+    if (authors.length === 0) {
+      dispatch(fetchAuthors());
+    }
+    
     setCreateOpen(true);
   };
 
   const closeCreate = () => {
     setCreateOpen(false);
-    setFormError('');
+    dispatch(clearSavingError());
   };
 
   const handleFormChange = (e) => {
@@ -239,51 +186,24 @@ const Gallery = () => {
   const handleCreate = async () => {
     const err = validate();
     if (err) {
-      setFormError(err);
       return;
     }
 
-    setSaving(true);
-    setFormError('');
-    try {
-      const payload = {
-        productName: formData.productName,
-        description: formData.description,
-        cathegory: formData.cathegory,
-        technic: formData.technic,
-        creationDate: formData.creationDate,
-        pictureState: formData.pictureState,
-        authorId: Number(formData.authorId),
-      };
-      const createdProduct = await createProduct(payload);
-      
-      const productId = createdProduct?.productId || createdProduct?.id;
-      
-      if (!productId) {
-        throw new Error('No se obtuvo el ID del producto creado');
-      }
-
-      setUploadingImages(true);
-      const uploadPromises = imageFiles.map(file => createImage(file, productId));
-      await Promise.all(uploadPromises);
-      
+    const action = await dispatch(createProduct({ productData: formData, imageFiles }));
+    
+    if (action.type.endsWith('/fulfilled')) {
       closeCreate();
-      setPage(0);
-      fetchProducts();
-    } catch (error) {
-      setFormError(error.message || 'Error al crear el producto');
-    } finally {
-      setSaving(false);
-      setUploadingImages(false);
+      dispatch(setReduxPage(0));
+      dispatch(fetchProducts({ page: 0, pageSize }));
     }
   };
 
   const handlePageChange = (event, value) => {
-    setPage(value - 1);
+    dispatch(setReduxPage(value - 1));
   };
 
   const handleFilterApply = () => {
-    setPage(0);
+    dispatch(setReduxPage(0));
     setAppliedFilter({ type: filterType, value: filterValue });
   };
 
@@ -291,10 +211,12 @@ const Gallery = () => {
     setFilterType(newType);
     setFilterValue('');
     if (newType === 'all') {
-      setPage(0);
+      dispatch(setReduxPage(0));
       setAppliedFilter({ type: 'all', value: '' });
     }
   };
+
+  const loading = status === 'pending';
 
   if (loading) {
     return (
@@ -308,7 +230,7 @@ const Gallery = () => {
     );
   }
 
-  if (error) {
+  if (status === 'failed' && error) {
     return (
       <ThemeProvider theme={theme}>
         <Container>
@@ -390,7 +312,7 @@ const Gallery = () => {
                     label="Estado"
                     onChange={(e) => {
                       setFilterValue(e.target.value);
-                      setPage(0);
+                      dispatch(setReduxPage(0));
                       setAppliedFilter({ type: 'pictureState', value: e.target.value });
                     }}
                   >
@@ -461,7 +383,7 @@ const Gallery = () => {
             <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
               <Pagination
                 count={totalPages}
-                page={page + 1}
+                page={currentPage + 1}
                 onChange={handlePageChange}
                 color="primary"
               />
@@ -523,7 +445,7 @@ const Gallery = () => {
             />
             <Autocomplete
               options={authors}
-              loading={authorsLoading}
+              loading={authorsStatus === 'pending'}
               getOptionLabel={(option) => {
                 const name = option?.name || '';
                 const surname = option?.surname || '';
@@ -546,7 +468,7 @@ const Gallery = () => {
                     ...params.InputProps,
                     endAdornment: (
                       <>
-                        {authorsLoading ? <CircularProgress size={20} /> : null}
+                        {authorsStatus === 'pending' ? <CircularProgress size={20} /> : null}
                         {params.InputProps.endAdornment}
                       </>
                     ),
@@ -633,17 +555,17 @@ const Gallery = () => {
               </Box>
             )}
 
-            {formError && <Typography color="error" sx={{ mt: 1 }}>{formError}</Typography>}
-            {uploadingImages && (
+            {savingError && <Typography color="error" sx={{ mt: 1 }}>{savingError}</Typography>}
+            {saving && (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 2 }}>
                 <CircularProgress size={20} />
-                <Typography variant="body2">Subiendo imágenes...</Typography>
+                <Typography variant="body2">Creando producto y subiendo imágenes...</Typography>
               </Box>
             )}
           </DialogContent>
           <DialogActions>
             <Button onClick={closeCreate} disabled={saving}>Cancelar</Button>
-            <Button onClick={handleCreate} variant="contained" disabled={saving || uploadingImages}>
+            <Button onClick={handleCreate} variant="contained" disabled={saving}>
               {saving ? 'Creando...' : 'Crear'}
             </Button>
           </DialogActions>
