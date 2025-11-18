@@ -7,11 +7,13 @@ import authReducer from './authSlice.js';
 import userDetailReducer from './userDetailSlice';
 import inventoryReducer from './inventorySlice';
 import commentsReducer from './commentsSlice';
+import recordReducer from './RecordSlice.js';
 
 export const store = configureStore({
   reducer: {
     userDetail: userDetailReducer,
     inventory: inventoryReducer,
+    record: recordReducer,
     comments: commentsReducer,
     favorites: favoritesReducer,
     authors: authorsReducer,

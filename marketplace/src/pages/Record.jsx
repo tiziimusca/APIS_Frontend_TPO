@@ -1,59 +1,26 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import {
   Paper,
   Box,
   Typography,
-  Stack,
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
-  IconButton,
 } from "@mui/material";
 import { DataGrid } from "@mui/x-data-grid";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
-import { getPurchaseDetailsByUserId } from "../services/purchaseDetailService";
-import {jwtDecode} from "jwt-decode";
+
+import { useDispatch, useSelector } from "react-redux";
+import { fetchRecords } from "../redux/RecordSlice";
 
 export default function Record() {
+
+  const dispatch = useDispatch();
+  const { purchases, loading, error } = useSelector((state) => state.record);
+
   useEffect(() => {
-    const loadPurchaseDetails = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        if (!token) return;
+    dispatch(fetchRecords());
+  }, [dispatch]);
 
-        const decoded = jwtDecode(token);
-        const userId = decoded.userId;
-
-        const response = await getPurchaseDetailsByUserId(userId, 0, 10);
-        const details = response.content || [];
-
-        const mappedDetails = details.map(detail => ({
-          id: detail.purchaseDetailId,
-          productName: detail.productName,
-          productDescription: detail.productDescription,
-          date: detail.purchaseDate,
-          totalPrice: detail.totalPrice,
-          paymentMethod: detail.paidWith,
-          publicationType: detail.publicationType,
-          amount: detail.amount,
-        }));
-        setPurchases(mappedDetails);
-      } catch (error) {
-        console.error("Error loading purchase details:", error);
-      }
-    };
-    loadPurchaseDetails();
-  }, []);
-
-    const [purchases, setPurchases] = useState([]);
-
-
-    const [open, setOpen] = useState(false);
-    const columns = [
+  const columns = [
     { field: "productName", headerName: "Título", flex: 1.2, minWidth: 150 },
     {
       field: "productDescription",
@@ -75,7 +42,9 @@ export default function Record() {
     { field: "paymentMethod", headerName: "Método de Pago", flex: 1.2, minWidth: 150 },
   ];
 
-
+  if (loading) return <p>Cargando historial...</p>;
+  if (error) return <p>Error cargando historial: {error}</p>;
+  
   return (
     <ThemeProvider theme={theme}>
       <Box
