@@ -40,8 +40,13 @@ const favoritesSlice = createSlice({
     status: 'idle', // idle | pending | succeeded | failed
     error: null,
     removing: {}, // { [id]: 'pending' | 'failed' }
+    lastFetch: null, // timestamp del último fetch exitoso
   },
-  reducers: {},
+  reducers: {
+    invalidateCache: (state) => {
+      state.lastFetch = null;
+    },
+  },
   extraReducers: (builder) => {
     builder
       // Fetch
@@ -52,6 +57,7 @@ const favoritesSlice = createSlice({
       .addCase(fetchFavorites.fulfilled, (state, action) => {
         state.status = 'succeeded';
         state.items = action.payload;
+        state.lastFetch = Date.now();
       })
       .addCase(fetchFavorites.rejected, (state, action) => {
         state.status = 'failed';
@@ -75,5 +81,13 @@ const favoritesSlice = createSlice({
       });
   },
 });
+
+export const { invalidateCache } = favoritesSlice.actions;
+
+// Selector para verificar si los datos están frescos (menos de 5 minutos)
+export const selectFavoritesAreFresh = (state) => {
+  const CACHE_TIME = 5 * 60 * 1000; // 5 minutos
+  return state.favorites.lastFetch && (Date.now() - state.favorites.lastFetch) < CACHE_TIME;
+};
 
 export default favoritesSlice.reducer;

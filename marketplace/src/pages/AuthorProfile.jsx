@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Container,
   Avatar,
@@ -28,13 +28,22 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import EditIcon from '@mui/icons-material/Edit';
 import AddIcon from '@mui/icons-material/Add';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import theme from '../themes/theme';
-import { getAllAuthors, createAuthor, updateAuthor, deleteAuthor, getAuthorByName, getAuthorsByNationality } from '../services/authorService';
+import { 
+  fetchAuthors, 
+  searchAuthors, 
+  createAuthor, 
+  updateAuthor, 
+  deleteAuthor,
+  fetchNationalities,
+  clearSavingError,
+  selectAuthorsAreFresh 
+} from '../redux/authorsSlice';
 import { getProductsByName } from '../services/productService';
 import { jwtDecode } from 'jwt-decode';
 
-// para normalizar strings
-const normalize = (s='') => s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+
 
 // Componente para mostrar cada autor
 const AuthorCard = ({ author, onEdit, canEdit, canDelete, onDelete }) => {
@@ -146,109 +155,43 @@ const AuthorCard = ({ author, onEdit, canEdit, canDelete, onDelete }) => {
   );
 };
 
-const PAGE_SIZE = 200;
-
 const initialForm = { name:'', surname:'', bio:'', birthDate:'', deathDate:'', nationality:'', birthPlace:'' };
 
 const AuthorProfile = () => {
+  const dispatch = useDispatch();
+  const { items: authors, nationalities, status, error, saving, savingError, deleting } = useSelector((state) => state.authors);
+  const areFresh = useSelector(selectAuthorsAreFresh);
+
   const token = localStorage.getItem('token');
   const decoded = token ? jwtDecode(token) : {};
   const userRole = decoded.role;
   const isAdmin = userRole === 'ADMIN';
   const isCritic = userRole === 'CRITIC';
 
-  const [authors, setAuthors] = useState([]);
-  const [allAuthors, setAllAuthors] = useState([]);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
   const [nameFilter, setNameFilter] = useState('');
   const [nationalityFilter, setNationalityFilter] = useState('');
 
   const [openDialog, setOpenDialog] = useState(false);
   const [formData, setFormData] = useState(initialForm);
   const [editingId, setEditingId] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [authorToDelete, setAuthorToDelete] = useState(null);
 
-  const [nationalities, setNationalities] = useState([]);
-
-  const fetchAuthors = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError('');
-      const raw = await getAllAuthors(0, PAGE_SIZE);
-      const list = raw.content || raw || [];
-      setAllAuthors(Array.isArray(list) ? list : []);
-      setAuthors(Array.isArray(list) ? list : []);
-      if (raw.totalPages) setTotalPages(raw.totalPages); else setTotalPages(1);
-    } catch (e) {
-      setError('No se pudieron cargar los autores');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    fetchAuthors();
-  }, [fetchAuthors]);
-
-  useEffect(() => {
-    // Calcula nacionalidades únicas
-    const fetchAllNats = async () => {
-      const raw = await getAllAuthors(0, PAGE_SIZE);
-      const list = raw.content || raw || [];
-      const allNats = (Array.isArray(list) ? list : []).map(a => a.nationality).filter(Boolean);
-      const uniqueNats = Array.from(new Set(allNats)).sort();
-      setNationalities(uniqueNats);
-    };
-    fetchAllNats();
-  }, []);
-
-
-  // busca cuando se apreta el boton
-  const handleBuscarAutores = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      let list = [];
-      let totalPages = 1;
-      if (nameFilter.trim() && nationalityFilter.trim()) {
-        const res = await getAuthorByName(nameFilter.trim());
-        let arr = res.content || res || [];
-        if (!Array.isArray(arr)) arr = [arr];
-        list = arr.filter(a => normalize(a.nationality) === normalize(nationalityFilter.trim()));
-      } else if (nameFilter.trim()) {
-        const res = await getAuthorByName(nameFilter.trim());
-        let arr = res.content || res || [];
-        if (!Array.isArray(arr)) arr = [arr];
-        list = arr;
-      } else if (nationalityFilter.trim()) {
-        const res = await getAuthorsByNationality(nationalityFilter.trim());
-        let arr = res.content || res || [];
-        if (!Array.isArray(arr)) arr = [arr];
-        list = arr;
-      } else {
-        const res = await getAllAuthors(0, PAGE_SIZE);
-        let arr = res.content || res || [];
-        if (!Array.isArray(arr)) arr = [arr];
-        list = arr;
-        totalPages = res.totalPages || 1;
-      }
-      setAllAuthors(list);
-      setAuthors(list);
-      setPage(1);
-      setTotalPages(totalPages);
-    } catch (e) {
-      setError('No se pudieron buscar los autores');
-    } finally {
-      setLoading(false);
+    // Solo fetch si no hay datos frescos (caché de 5 minutos)
+    if (!areFresh || authors.length === 0) {
+      dispatch(fetchAuthors());
     }
+    if (nationalities.length === 0) {
+      dispatch(fetchNationalities());
+    }
+  }, [dispatch, areFresh, authors.length, nationalities.length]);
+
+  const handleBuscarAutores = () => {
+    dispatch(searchAuthors({ nameFilter, nationalityFilter }));
+    setPage(1);
   };
 
   const handlePageChange = (_evt, value) => { setPage(value); };
@@ -261,7 +204,7 @@ const AuthorProfile = () => {
   const openCreate = () => {
     setEditingId(null);
     setFormData(initialForm);
-    setFormError('');
+    dispatch(clearSavingError());
     setOpenDialog(true);
   };
 
@@ -276,7 +219,7 @@ const AuthorProfile = () => {
       nationality: author.nationality || '',
       birthPlace: author.birthPlace || ''
     });
-    setFormError('');
+    dispatch(clearSavingError());
     setOpenDialog(true);
   };
 
@@ -294,25 +237,18 @@ const AuthorProfile = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const v = validate();
-    if (v) { setFormError(v); return; }
-    try {
-      setSaving(true);
-      setFormError('');
-      const payload = { ...formData };
-      if (!payload.birthDate) payload.birthDate = null;
-      if (!payload.deathDate) payload.deathDate = null;
-      if (editingId) {
-        await updateAuthor(editingId, payload);
-      } else {
-        await createAuthor(payload);
-      }
+    if (v) {
+      dispatch(clearSavingError());
+      return;
+    }
+    
+    const action = editingId 
+      ? await dispatch(updateAuthor({ id: editingId, authorData: formData }))
+      : await dispatch(createAuthor(formData));
+    
+    if (action.type.endsWith('/fulfilled')) {
       setOpenDialog(false);
-      await fetchAuthors();
-    } catch (err) {
-      console.error(err);
-      setFormError('No se pudo guardar el autor');
-    } finally {
-      setSaving(false);
+      dispatch(fetchAuthors());
     }
   };
 
@@ -323,16 +259,10 @@ const AuthorProfile = () => {
 
   const handleDeleteConfirm = async () => {
     if (!authorToDelete) return;
-    try {
-      setSaving(true);
-      await deleteAuthor(authorToDelete.id);
+    const action = await dispatch(deleteAuthor(authorToDelete.id));
+    if (action.type.endsWith('/fulfilled')) {
       setDeleteDialogOpen(false);
       setAuthorToDelete(null);
-      await fetchAuthors();
-    } catch (err) {
-      alert('No se pudo eliminar el autor');
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -345,6 +275,8 @@ const AuthorProfile = () => {
   const paginatedAuthors = authors.slice((page-1)*pageSizeLocal, page*pageSizeLocal);
   const totalPagesLocal = Math.ceil(authors.length / pageSizeLocal) || 1;
 
+  const loading = status === 'pending';
+
   return (
     <ThemeProvider theme={theme}>
       <Box sx={{ minHeight: '100vh', backgroundColor: theme.palette.background.default, pt: 4, px: 3 }}>
@@ -355,7 +287,7 @@ const AuthorProfile = () => {
             Autores
           </Typography>
           <Box>
-            <IconButton onClick={() => fetchAuthors()} disabled={loading} sx={{ mr: isCritic ? 1 : 0 }}>
+            <IconButton onClick={() => dispatch(fetchAuthors())} disabled={loading} sx={{ mr: isCritic ? 1 : 0 }}>
               <RefreshIcon />
             </IconButton>
             {(isCritic || isAdmin) && (
@@ -395,14 +327,14 @@ const AuthorProfile = () => {
           </Stack>
         </Paper>
 
-        {error && <Alert severity="error" sx={{ mb:2 }}>{error}</Alert>}
-        {loading && (
+        {status === 'failed' && error && <Alert severity="error" sx={{ mb:2 }}>{error}</Alert>}
+        {status === 'pending' && (
           <Box display="flex" justifyContent="center" py={6}>
             <CircularProgress />
           </Box>
         )}
 
-        {!loading && paginatedAuthors.length === 0 && !error && (
+        {status === 'succeeded' && paginatedAuthors.length === 0 && (
           <Paper sx={{ p:4, textAlign:'center', borderRadius:2 }}>
             <Typography fontWeight={600}>No se encontraron autores</Typography>
             <Typography variant="body2" color="text.secondary">No hay resultados para los filtros aplicados.</Typography>
@@ -484,7 +416,7 @@ const AuthorProfile = () => {
                 <TextField label="Lugar de nacimiento" value={formData.birthPlace} onChange={(e)=>handleChange('birthPlace', e.target.value)} fullWidth size="small" />
               </Grid>
             </Grid>
-            {formError && <Alert severity="error" sx={{ mt:2 }}>{formError}</Alert>}
+            {savingError && <Alert severity="error" sx={{ mt:2 }}>{savingError}</Alert>}
           </Box>
         </DialogContent>
         <DialogActions>
@@ -497,10 +429,15 @@ const AuthorProfile = () => {
         <DialogTitle>Confirmar eliminación</DialogTitle>
         <DialogContent>
           <Typography>¿Seguro que quieres eliminar a <b>{authorToDelete?.name} {authorToDelete?.surname}</b>? Esta acción no se puede deshacer.</Typography>
+          {authorToDelete && deleting[authorToDelete.id] === 'failed' && (
+            <Alert severity="error" sx={{ mt: 2 }}>No se pudo eliminar el autor</Alert>
+          )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleDeleteCancel} disabled={saving}>Cancelar</Button>
-          <Button onClick={handleDeleteConfirm} color="error" variant="contained" disabled={saving}>{saving ? 'Eliminando...' : 'Eliminar'}</Button>
+          <Button onClick={handleDeleteCancel} disabled={authorToDelete && deleting[authorToDelete.id] === 'pending'}>Cancelar</Button>
+          <Button onClick={handleDeleteConfirm} color="error" variant="contained" disabled={authorToDelete && deleting[authorToDelete.id] === 'pending'}>
+            {authorToDelete && deleting[authorToDelete.id] === 'pending' ? 'Eliminando...' : 'Eliminar'}
+          </Button>
         </DialogActions>
       </Dialog>
         </Paper>

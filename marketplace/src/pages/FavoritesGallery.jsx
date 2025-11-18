@@ -6,19 +6,23 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
 import CardPubli from '../components/CardPubli';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchFavorites, removeFavorite } from '../redux/favoritesSlice.js';
+import { fetchFavorites, removeFavorite, selectFavoritesAreFresh } from '../redux/favoritesSlice.js';
 
 const FavoritesGallery = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { items: favorites, status, error, removing } = useSelector((state) => state.favorites);
+  const areFresh = useSelector(selectFavoritesAreFresh);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(3);
 
   useEffect(() => {
-    dispatch(fetchFavorites());
-  }, [dispatch]);
+    // Solo fetch si no hay datos frescos (caché de 5 minutos)
+    if (!areFresh || favorites.length === 0) {
+      dispatch(fetchFavorites());
+    }
+  }, [dispatch, areFresh, favorites.length]);
 
   const pageSize = itemsPerPage;
   const totalPages = Math.max(1, Math.ceil(favorites.length / pageSize));
