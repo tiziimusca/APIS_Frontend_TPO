@@ -27,10 +27,10 @@ import {
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';  
 import { Link, useParams } from "react-router-dom";
-import { getUserById, patchUser } from '../services/userService';
-import { getInventoriesByUserId } from '../services/inventoryService';
-import { getCommentsByUserId } from '../services/commentService';
-import { getPublicationById } from '../services/publicationService';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchUserById, updateUserProfile, clearUserDetailSavingError } from '../redux/userDetailSlice';
+import { fetchInventoryByUserId, selectInventoryIsFresh } from '../redux/inventorySlice';
+import { fetchCommentsByUserId, selectCommentsAreFresh } from '../redux/commentsSlice';
 import { useAuth } from '../contexts/AuthContext';
 
 const sortCommentsDesc = (comments=[]) =>
@@ -133,14 +133,13 @@ const HighlightedReviews = ({ comments }) => (
 const Profile = () => {
   const { id } = useParams();
   const { updateUser } = useAuth();
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [inventory, setInventory] = useState([]);
-  const [comments, setComments] = useState([]);
+  const dispatch = useDispatch();
+  const { user, status, error, saving: reduxSaving, savingError } = useSelector((state) => state.userDetail);
+  const inventoryState = useSelector((state) => state.inventory);
+  const commentsState = useSelector((state) => state.comments);
   const [latestComment, setLatestComment] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
+  // Eliminado: const [saving, setSaving] = useState(false); (usamos reduxSaving)
   const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({ name: '', surname: '', email: '', birthDate: '' });
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -153,56 +152,33 @@ const Profile = () => {
   const sessionUserId = decoded.userId;
   
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const targetUserId = id || sessionUserId;
-        const data = await getUserById(targetUserId);
-        setUser(data);
-
-        // Inventario validado por usuario (si es 404, sin productos)
-        try {
-          const invRes = await getInventoriesByUserId(targetUserId);
-          const invList = invRes?.content || invRes || [];
-          setInventory(invList);
-        } catch (invErr) {
-          const status = invErr?.response?.status;
-          if (status === 404) {
-            setInventory([]);
-          } else {
-            throw invErr;
-          }
-        }
-        
-        const commentsRes = await getCommentsByUserId(targetUserId, 0, 20);
-        const commentsList = commentsRes.content || commentsRes || [];
-        
-        const enriched = await Promise.all(
-          commentsList.map(async (c) => {
-            if (c.publicationId) {
-              try {
-                const pub = await getPublicationById(c.publicationId);
-                return { ...c, publication: pub };
-              } catch {
-                return c;
-              }
-            }
-            return c;
-          })
-        );
-        const sorted = sortCommentsDesc(enriched);
-        setComments(sorted);
-        setLatestComment(sorted[0] || null);
-      } catch (err) {
-        setError('No se pudo cargar el perfil');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [id, sessionUserId]);
+    const targetUserId = id || sessionUserId;
+    dispatch(fetchUserById(targetUserId));
+    // Inventory cache
+    if (!selectInventoryIsFresh(inventoryState, targetUserId)) {
+      dispatch(fetchInventoryByUserId(targetUserId));
+    }
+    // Comments cache
+    if (!selectCommentsAreFresh(commentsState, targetUserId)) {
+      dispatch(fetchCommentsByUserId({ userId: targetUserId, page: 0, size: 20 }));
+    }
+  }, [id, sessionUserId, dispatch]);
   
   const isOwnProfile = user && sessionUserId && String(user.id || user.userId) === String(sessionUserId);
+
+  // Get inventory/comments from Redux
+  const targetUserId = id || sessionUserId;
+  const inventory = inventoryState.byUser[targetUserId]?.items || [];
+  const comments = commentsState.byUser[targetUserId]?.items || [];
+  useEffect(() => {
+    // Sort and set latest comment
+    if (comments && comments.length > 0) {
+      const sorted = [...comments].sort((a,b) => new Date(b.commentDate || b.date || 0) - new Date(a.commentDate || a.date || 0));
+      setLatestComment(sorted[0] || null);
+    } else {
+      setLatestComment(null);
+    }
+  }, [comments]);
 
   const openEdit = () => {
     if (!user) return;
@@ -214,6 +190,7 @@ const Profile = () => {
       birthDate: birth,
     });
     setFormError('');
+    dispatch(clearUserDetailSavingError());
     setEditOpen(true);
   };
 
@@ -315,14 +292,12 @@ const Profile = () => {
       setPhotoSaving(true);
       const targetId = user.id || user.userId;
       const dataUrl = await compressImage(photoFile, 400, 0.8);
-      const updated = await patchUser(targetId, { prophilePhoto: dataUrl });
-      const newPhotoUrl = updated?.prophilePhoto || dataUrl;
-      setUser(updated || { ...user, prophilePhoto: newPhotoUrl });
-      
+      // Usar Redux thunk para actualizar foto
+      await dispatch(updateUserProfile({ userId: targetId, payload: { prophilePhoto: dataUrl } }));
+      const newPhotoUrl = dataUrl; // El slice actualiza el user en Redux
       if (isOwnProfile) {
         updateUser({ image: newPhotoUrl, prophilePhoto: newPhotoUrl });
       }
-      
       setPhotoOpen(false);
     } catch (err) {
       setPhotoError('No se pudo actualizar la foto.');
@@ -344,27 +319,18 @@ const Profile = () => {
     e.preventDefault();
     const v = validate();
     if (v) { setFormError(v); return; }
-    try {
-      setSaving(true);
-      setFormError('');
-      const targetId = user.id || user.userId;
-      const payload = {
-        name: formData.name.trim(),
-        surname: formData.surname.trim(),
-        email: formData.email.trim(),
-        birthDate: formData.birthDate, // YYYY-MM-DD
-      };
-      const updated = await patchUser(targetId, payload);
-      setUser(updated || { ...user, ...payload });
-      setEditOpen(false);
-    } catch (err) {
-      setFormError('No se pudo actualizar el perfil');
-    } finally {
-      setSaving(false);
-    }
+    setFormError('');
+    const targetId = user.id || user.userId;
+    const payload = {
+      name: formData.name.trim(),
+      surname: formData.surname.trim(),
+      email: formData.email.trim(),
+      birthDate: formData.birthDate,
+    };
+    dispatch(updateUserProfile({ userId: targetId, payload }));
   };
   
-  if (loading) return <Container><Typography>Cargando...</Typography></Container>;
+  if (status === 'pending') return <Container><Typography>Cargando...</Typography></Container>;
   if (error) return <Container><Typography color="error">{error}</Typography></Container>;
   if (!user) return null;
   
@@ -391,7 +357,7 @@ const Profile = () => {
           <HighlightedReviews comments={comments} />
         </Paper>
       </Container>
-      <Dialog open={editOpen} onClose={() => !saving && setEditOpen(false)} fullWidth maxWidth="sm">
+      <Dialog open={editOpen} onClose={() => !reduxSaving && setEditOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>Editar perfil</DialogTitle>
         <DialogContent>
           <Box component="form" onSubmit={handleSave} sx={{ mt: 1 }}>
@@ -440,14 +406,14 @@ const Profile = () => {
                 />
               </Grid>
             </Grid>
-            {formError && (
-              <Typography color="error" sx={{ mt: 2 }}>{formError}</Typography>
+            {(formError || savingError) && (
+              <Typography color="error" sx={{ mt: 2 }}>{formError || savingError}</Typography>
             )}
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setEditOpen(false)} disabled={saving}>Cancelar</Button>
-          <Button onClick={handleSave} variant="contained" disabled={saving}>{saving ? 'Guardando...' : 'Guardar'}</Button>
+          <Button onClick={() => setEditOpen(false)} disabled={reduxSaving}>Cancelar</Button>
+          <Button onClick={handleSave} variant="contained" disabled={reduxSaving}>{reduxSaving ? 'Guardando...' : 'Guardar'}</Button>
         </DialogActions>
       </Dialog>
 
