@@ -26,21 +26,31 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getProductById, updateProduct, deleteProduct } from '../services/productService';
-import { getAllAuthors } from '../services/authorService';
+import { useDispatch, useSelector } from 'react-redux';
+import { 
+  fetchProductById, 
+  updateProduct, 
+  deleteProduct,
+  clearSavingError,
+  resetProduct,
+  setFromCache,
+  selectProductIsFresh,
+  selectCachedProductById
+} from '../redux/productDetailSlice';
+import { fetchAuthors } from '../redux/authorsSlice';
 import { jwtDecode } from 'jwt-decode';
  
 const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const dispatch = useDispatch();
+  const { product, status, error, saving, savingError, deleting } = useSelector((state) => state.productDetail);
+  const isFresh = useSelector((state) => selectProductIsFresh(state, id));
+  const cachedProduct = useSelector((state) => selectCachedProductById(state, id));
+  const { items: authors, status: authorsStatus } = useSelector((state) => state.authors);
+  
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
   const [editOpen, setEditOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({
     productName: '',
     description: '',
@@ -50,11 +60,7 @@ const ProductDetail = () => {
     pictureState: '',
     authorId: '',
   });
-
-  const [authors, setAuthors] = useState([]);
-  const [authorsLoading, setAuthorsLoading] = useState(false);
   const [selectedAuthor, setSelectedAuthor] = useState(null);
-
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const token = localStorage.getItem('token');
@@ -64,19 +70,17 @@ const ProductDetail = () => {
   const isCritic = userRole === 'CRITIC';
 
   useEffect(() => {
-    const fetchProduct = async () => {
-      try {
-        setLoading(true);
-        const data = await getProductById(id);
-        setProduct(data);
-      } catch (err) {
-        setError('No se pudo cargar el producto');
-      } finally {
-        setLoading(false);
+    if (id) {
+      if (isFresh && cachedProduct) {
+        dispatch(setFromCache(id));
+      } else {
+        dispatch(fetchProductById(id));
       }
+    }
+    return () => {
+      dispatch(resetProduct());
     };
-    if (id) fetchProduct();
-  }, [id]);
+  }, [id, isFresh, !!cachedProduct, dispatch]);
 
   useEffect(() => {
     setCurrentImageIndex(0);
@@ -92,28 +96,21 @@ const ProductDetail = () => {
       pictureState: product.pictureState || '',
       authorId: product.authorId != null ? String(product.authorId) : '',
     });
-    setFormError('');
-    const loadAuthors = async () => {
-      setAuthorsLoading(true);
-      try {
-        const res = await getAllAuthors(0, 200);
-        const list = res?.content ?? res ?? [];
-        setAuthors(list);
-        const current = list.find((a) => String(a.id ?? a.authorId) === String(product.authorId));
-        setSelectedAuthor(current || null);
-      } catch (e) {
-        console.error('Error cargando autores:', e);
-      } finally {
-        setAuthorsLoading(false);
-        setEditOpen(true);
-      }
-    };
-    loadAuthors();
+    dispatch(clearSavingError());
+    
+    // Cargar autores si no están ya cargados
+    if (authors.length === 0) {
+      dispatch(fetchAuthors());
+    }
+    
+    const current = authors.find((a) => String(a.id ?? a.authorId) === String(product.authorId));
+    setSelectedAuthor(current || null);
+    setEditOpen(true);
   };
 
   const closeEdit = () => {
     setEditOpen(false);
-    setFormError('');
+    dispatch(clearSavingError());
   };
 
   const handleFormChange = (e) => {
@@ -136,30 +133,13 @@ const ProductDetail = () => {
   const handleSave = async () => {
     const err = validate();
     if (err) {
-      setFormError(err);
       return;
     }
 
-    setSaving(true);
-    setFormError('');
-    try {
-      const payload = {
-        productName: formData.productName,
-        description: formData.description,
-        cathegory: formData.cathegory,
-        technic: formData.technic,
-        creationDate: formData.creationDate,
-        pictureState: formData.pictureState,
-        authorId: Number(formData.authorId),
-      };
-      await updateProduct(id, payload);
-      const updatedProduct = await getProductById(id);
-      setProduct(updatedProduct);
+    const action = await dispatch(updateProduct({ productId: id, productData: formData }));
+    
+    if (action.type.endsWith('/fulfilled')) {
       closeEdit();
-    } catch (error) {
-      setFormError('Error al actualizar el producto');
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -172,15 +152,15 @@ const ProductDetail = () => {
   };
 
   const handleDeleteConfirm = async () => {
-    try {
-      await deleteProduct(id);
+    const action = await dispatch(deleteProduct(id));
+    
+    if (action.type.endsWith('/fulfilled')) {
       navigate('/gallery');
-    } catch (error) {
-      setError('No se pudo eliminar el producto');
-    } finally {
-      setDeleteDialogOpen(false);
     }
+    setDeleteDialogOpen(false);
   };
+
+  const loading = status === 'pending' || status === 'idle' || !product;
 
   if (loading) {
     return (
@@ -194,7 +174,7 @@ const ProductDetail = () => {
     );
   }
 
-  if (error || !product) {
+  if (status === 'failed' || (status === 'succeeded' && !product)) {
     return (
       <ThemeProvider theme={theme}>
         <Container>
@@ -214,7 +194,7 @@ const ProductDetail = () => {
             <CardMedia
               component="img"
               height="400"
-              image={(product.imageUrls && product.imageUrls[currentImageIndex]) || product.imageUrls?.[0] || 'https://via.placeholder.com/600x400?text=Sin+Imagen'}
+              image={product?.imageUrls?.[currentImageIndex] || product?.imageUrls?.[0] || 'https://via.placeholder.com/600x400?text=Sin+Imagen'}
               alt={`${product.productName} - imagen ${currentImageIndex + 1}`}
               sx={{ objectFit: 'cover' }}
             />
@@ -387,7 +367,7 @@ const ProductDetail = () => {
               />
               <Autocomplete
                 options={authors}
-                loading={authorsLoading}
+                loading={authorsStatus === 'pending'}
                 getOptionLabel={(option) => {
                   const name = option?.name || '';
                   const surname = option?.surname || '';
@@ -410,7 +390,7 @@ const ProductDetail = () => {
                       ...params.InputProps,
                       endAdornment: (
                         <>
-                          {authorsLoading ? <CircularProgress size={20} /> : null}
+                          {authorsStatus === 'pending' ? <CircularProgress size={20} /> : null}
                           {params.InputProps.endAdornment}
                         </>
                       ),
@@ -434,10 +414,10 @@ const ProductDetail = () => {
                 <option value="approved">Aprobado</option>
                 <option value="rejected">Rechazado</option>
               </TextField>
-              {formError && <Typography color="error" sx={{ mt: 1 }}>{formError}</Typography>}
+              {savingError && <Typography color="error" sx={{ mt: 1 }}>{savingError}</Typography>}
             </DialogContent>
             <DialogActions>
-              <Button onClick={closeEdit}>Cancelar</Button>
+              <Button onClick={closeEdit} disabled={saving}>Cancelar</Button>
               <Button onClick={handleSave} variant="contained" disabled={saving}>
                 {saving ? 'Guardando...' : 'Guardar'}
               </Button>
@@ -452,9 +432,9 @@ const ProductDetail = () => {
               </Typography>
             </DialogContent>
             <DialogActions>
-              <Button onClick={handleCancelDelete}>Cancelar</Button>
-              <Button onClick={handleDeleteConfirm} color="error" variant="contained">
-                Eliminar
+              <Button onClick={handleCancelDelete} disabled={deleting}>Cancelar</Button>
+              <Button onClick={handleDeleteConfirm} color="error" variant="contained" disabled={deleting}>
+                {deleting ? 'Eliminando...' : 'Eliminar'}
               </Button>
             </DialogActions>
           </Dialog>
