@@ -1,148 +1,60 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Grid,
-  Typography,
-  IconButton,
-  Box,
-  Button,
-  CircularProgress,
-  Paper,
-  useTheme,
-  useMediaQuery,
-  Stack,
-  Pagination,
-} from '@mui/material';
+import { Grid, Typography, IconButton, Box, Button, CircularProgress, Paper, Pagination } from '@mui/material';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import { useNavigate } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
-import { getFavouritesByUserId } from '../services/favouriteService';
-import { jwtDecode } from 'jwt-decode';
 import CardPubli from '../components/CardPubli';
-import { deleteFavourite } from '../services/favouriteService';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchFavorites, removeFavorite } from '../redux/favoritesSlice.js';
 
 const FavoritesGallery = () => {
-  const [favorites, setFavorites] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(3);
+  const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { items: favorites, status, error, removing } = useSelector((state) => state.favorites);
 
-  const token = localStorage.getItem('token');
-  const decode = token ? jwtDecode(token) : {};
-
-  const fetchFavorites = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getFavouritesByUserId(decode.userId);
-      const items = Array.isArray(data) ? data : data?.content || [];
-      setFavorites(items);
-      const pagesLocal = Math.max(1, Math.ceil(items.length / itemsPerPage));
-      setCurrentPage((p) => Math.min(p, pagesLocal));
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(3);
 
   useEffect(() => {
-    let mounted = true;
-    if (decode?.userId && mounted) {
-      fetchFavorites();
-    } else {
-      setLoading(false);
-    }
-    return () => (mounted = false);
-  }, [token]);
-
-  const removeFromFavorites = async (favouriteId) => {
-    const prev = favorites;
-    setFavorites((p) => p.filter((art) => art.favouriteId !== favouriteId));
-    try {
-      await deleteFavourite(favouriteId);
-      await fetchFavorites();
-    } catch (err) {
-      setFavorites(prev);
-      setError(err);
-    }
-  };
+    dispatch(fetchFavorites());
+  }, [dispatch]);
 
   const pageSize = itemsPerPage;
   const totalPages = Math.max(1, Math.ceil(favorites.length / pageSize));
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
     if (currentPage < 1) setCurrentPage(1);
-  }, [itemsPerPage, favorites.length, totalPages]);
+  }, [itemsPerPage, favorites.length, totalPages, currentPage]);
 
   const startIndex = (currentPage - 1) * pageSize;
-  const endIndex = startIndex + pageSize;
-  const visibleFavorites = favorites.slice(startIndex, endIndex);
+  const visibleFavorites = favorites.slice(startIndex, startIndex + pageSize);
 
-  const goPrev = () => setCurrentPage((p) => Math.max(1, p - 1));
-  const goNext = () => setCurrentPage((p) => Math.min(totalPages, p + 1));
-  const goTo = (n) => setCurrentPage(Math.max(1, Math.min(totalPages, n)));
+  const handleRemove = (id) => dispatch(removeFavorite(id));
 
   return (
     <ThemeProvider theme={theme}>
-      <Box
-        sx={{
-          minHeight: '100vh',
-          backgroundColor: theme.palette.background.default,
-          pt: 4,
-          px: 3,
-        }}
-      >
-        <Paper
-          elevation={3}
-          sx={{
-            p: 4,
-            borderRadius: 3,
-            width: '100%',
-            maxWidth: 1280,
-            mx: 'auto',
-            mt: 4,
-          }}
-        >
-          <Paper
-            variant="outlined"
-            sx={{
-              p: 3,
-              mb: 4,
-              borderRadius: 2,
-              textAlign: 'center',
-              borderColor: theme.palette.divider,
-              bgcolor: 'background.paper',
-            }}
-          >
-            <Typography variant="h4" fontWeight="bold" sx={{ mb: 1 }}>
-              Mis Favoritos
-            </Typography>
-            <Typography variant="subtitle1" color="text.secondary">
-              Publicaciones que guardaste — un lugar personal para reencontrarte con lo que más te gusta
-            </Typography>
+      <Box sx={{ minHeight: '100vh', backgroundColor: theme.palette.background.default, pt: 4, px: 3 }}>
+        <Paper elevation={3} sx={{ p: 4, borderRadius: 3, width: '100%', maxWidth: 1280, mx: 'auto', mt: 4 }}>
+          <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2, textAlign: 'center', borderColor: theme.palette.divider, bgcolor: 'background.paper' }}>
+            <Typography variant="h4" fontWeight="bold" sx={{ mb: 1 }}>Mis Favoritos</Typography>
+            <Typography variant="subtitle1" color="text.secondary">Publicaciones que guardaste — un lugar personal para reencontrarte con lo que más te gusta</Typography>
           </Paper>
 
-          {loading ? (
+          {status === 'pending' ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
               <CircularProgress />
             </Box>
-          ) : error ? (
+          ) : status === 'failed' ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-              <Typography color="error">No se encontraron favoritos.</Typography>
+              <Typography color="error">{error || 'Error al cargar favoritos'}</Typography>
             </Box>
           ) : favorites.length === 0 ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
               <Paper sx={{ p: 4, textAlign: 'center', maxWidth: 640 }} elevation={3}>
-                <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>
-                  Aún no guardaste favoritas
-                </Typography>
-                <Typography color="text.secondary" sx={{ mb: 3 }}>
-                  Explora obras y guarda las que más te inspiren para verlas aquí.
-                </Typography>
+                <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>Aún no guardaste favoritas</Typography>
+                <Typography color="text.secondary" sx={{ mb: 3 }}>Explora obras y guarda las que más te inspiren para verlas aquí.</Typography>
                 <Button variant="contained" color="primary" onClick={() => navigate('/marketplace')}>
                   Explorar obras
                 </Button>
@@ -158,26 +70,17 @@ const FavoritesGallery = () => {
                         <CardPubli
                           publicationId={art.publicationId}
                           productName={art.productName}
-                          image={
-                            art.publicationPicture ||
-                            art.image ||
-                            'https://via.placeholder.com/400x300?text=Sin+Imagen'
-                          }
+                          image={art.publicationPicture || art.image || 'https://via.placeholder.com/400x300?text=Sin+Imagen'}
                           price={art.price}
                           artist={art.authorName}
                         />
                         <IconButton
                           aria-label="Quitar de favoritos"
-                          onClick={() => removeFromFavorites(art.favouriteId)}
-                          sx={{
-                            position: 'absolute',
-                            top: 10,
-                            right: 10,
-                            bgcolor: 'rgba(255,255,255,0.9)',
-                            '&:hover': { bgcolor: 'rgba(255,255,255,1)' },
-                          }}
+                          onClick={() => handleRemove(art.favouriteId)}
+                          sx={{ position: 'absolute', top: 10, right: 10, bgcolor: 'rgba(255,255,255,0.9)', '&:hover': { bgcolor: 'rgba(255,255,255,1)' } }}
+                          disabled={removing[art.favouriteId] === 'pending'}
                         >
-                          <FavoriteIcon color="error" />
+                          <FavoriteIcon color={removing[art.favouriteId] === 'failed' ? 'disabled' : 'error'} />
                         </IconButton>
                       </Box>
                     </Box>
@@ -187,12 +90,7 @@ const FavoritesGallery = () => {
 
               {totalPages > 1 && (
                 <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
-                  <Pagination
-                    count={totalPages}
-                    page={currentPage}
-                    onChange={(e, value) => setCurrentPage(value)}
-                    color="primary"
-                  />
+                  <Pagination count={totalPages} page={currentPage} onChange={(e, value) => setCurrentPage(value)} color="primary" />
                 </Box>
               )}
             </>
