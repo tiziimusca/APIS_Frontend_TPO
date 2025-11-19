@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Paper,
   Box,
@@ -24,86 +24,70 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import { jwtDecode } from "jwt-decode";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
-import {
-  getInventoriesByUserId,
-  deleteInventory,
-  createInventory,
-  updateInventory,
-} from "../services/inventoryService";
 import { getAllProducts, getProductById } from "../services/productService";
 
+// Redux
+import { useDispatch, useSelector } from "react-redux";
+import {
+  fetchInventoryByUserId,
+  createInventoryThunk,
+  updateInventoryThunk,
+  deleteInventoryThunk,
+  selectInventoryIsFresh,
+} from "../redux/inventorySlice";
+
 export default function Inventory() {
-  const [products, setProducts] = useState([]);
+  const dispatch = useDispatch();
+  const [userId, setUserId] = useState(null);
+
+  const inventory = useSelector(
+    (state) => state.inventory.byUser[userId]?.items || []
+  );
+  const inventoryStatus = useSelector(
+    (state) => state.inventory.byUser[userId]?.status
+  );
+  const isFresh = useSelector((state) => selectInventoryIsFresh(state, userId));
+
   const [productsList, setProductsList] = useState([]);
   const [productsLoading, setProductsLoading] = useState(false);
+
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [toDeleteId, setToDeleteId] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
+
   const [open, setOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+
   const [formData, setFormData] = useState({ productId: "", stock: 1 });
 
-  const loadInventories = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const decoded = jwtDecode(token);
-      const userId = decoded.userId;
-      const inventories = await getInventoriesByUserId(userId);
-      
-
-      const mappedProductsPromises = (inventories || []).map(async (inventory) => {
-        
-        const productId = inventory.productId;
-        const invId = inventory.inventoryId ?? inventory.id;
-        const title = inventory.productName ?? inventory.product_name;
-        const stock = inventory.stock ?? inventory.stock_quantity ?? 1;
-        const status = Number(stock) > 0 ? "Disponible" : "Sin stock";
-        
-        let imageUrl = '';
-        try {
-          const productDetails = await getProductById(productId);
-          const imageUrls = productDetails.imageUrls ?? productDetails.image_urls ?? [];
-          if (Array.isArray(imageUrls) && imageUrls.length > 0) {
-            imageUrl = imageUrls[0];
-          }
-        } catch (error) {
-          console.error(`Error al obtener detalles del producto ${productId}:`, error);
-        }
-        
-        return {
-          id: productId,
-          invId,
-          title,
-          image: imageUrl,
-          status,
-          stock,
-        };
-      });
-      const mappedProducts = await Promise.all(mappedProductsPromises);
-      setProducts(mappedProducts);
-    } catch (error) {
-      console.error("Error al cargar productos:", error);
-    }
-  };
-
   useEffect(() => {
-    loadInventories();
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    const decoded = jwtDecode(token);
+    setUserId(decoded.userId);
   }, []);
+
+useEffect(() => {
+  if (!userId) return;
+
+  if (!isFresh && inventoryStatus !== "pending") {
+    dispatch(fetchInventoryByUserId(userId));
+  }
+}, [userId, isFresh, inventoryStatus]);
 
   const handleOpenCreate = async () => {
     setEditingProduct(null);
     setFormData({ productId: "", stock: 1 });
+
     try {
       setProductsLoading(true);
       const res = await getAllProducts(0, 500);
       const list = res?.content ?? res ?? [];
       setProductsList(Array.isArray(list) ? list : []);
-    } catch (error) {
-      console.error("Error al cargar productos:", error);
     } finally {
       setProductsLoading(false);
     }
+
     setOpen(true);
   };
 
@@ -115,72 +99,57 @@ export default function Inventory() {
 
   const handleSave = async () => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("Token not found");
-
       const stockValue = Number(formData.stock);
-      if (isNaN(stockValue) || stockValue < 0) {
-        console.error("El stock debe ser 0 o positivo");
-        return;
-      }
-
-      const decoded = jwtDecode(token);
-      const userId = decoded.userId;
+      if (stockValue < 0) return;
 
       if (editingProduct) {
-        await updateInventory(editingProduct.invId, { stock: stockValue });
+        await dispatch(
+          updateInventoryThunk({
+            userId,
+            inventoryId: editingProduct.invId,
+            stock: stockValue,
+          })
+        );
       } else {
-        if (!formData.productId) {
-          console.error("Debes seleccionar un producto");
-          return;
-        }
-        await createInventory({
-          userId,
-          productId: Number(formData.productId),
-          stock: stockValue,
-        });
+        await dispatch(
+          createInventoryThunk({
+            userId,
+            productId: Number(formData.productId),
+            stock: stockValue,
+          })
+        );
       }
 
-      await loadInventories();
       setOpen(false);
       setEditingProduct(null);
-    } catch (error) {
-      console.error("Error al guardar inventario:", error);
+    } catch (err) {
+      console.error(err);
     }
   };
 
   const openDelete = (row) => {
-    setToDeleteId({ productId: row.id, inventoryId: row.invId });
+    setToDelete(row);
     setDeleteDialogOpen(true);
   };
 
-  const cancelDelete = () => {
-    setDeleteDialogOpen(false);
-    setToDeleteId(null);
-  };
-
   const confirmDelete = async () => {
-    if (!toDeleteId) return;
-    try {
-      if (toDeleteId.inventoryId) {
-        await deleteInventory(toDeleteId.inventoryId);
-      }
-      await loadInventories();
-    } catch (error) {
-      console.error("Error al eliminar inventario:", error);
-    } finally {
-      setDeleteDialogOpen(false);
-      setToDeleteId(null);
-    }
-  };
+    if (!toDelete) return;
 
-  const handleClose = () => setOpen(false);
+    await dispatch(
+      deleteInventoryThunk({
+        userId,
+        inventoryId: toDelete.invId,
+      })
+    );
+
+    setDeleteDialogOpen(false);
+    setToDelete(null);
+  };
 
   const columns = [
     {
       field: "image",
       headerName: "Imagen",
-      width: 100,
       flex: 1,
       renderCell: (params) => (
         <img
@@ -199,27 +168,45 @@ export default function Inventory() {
         />
       ),
     },
-    { field: "title", headerName: "Título", width: 150, flex: 1 },
-    { field: "stock", headerName: "Stock", width: 100, flex: 1 },
-    { field: "status", headerName: "Estado", width: 150, flex: 1 },
+    { field: "title", headerName: "Título", flex: 1 },
+    { field: "stock", headerName: "Stock", flex: 1 },
+    { field: "status", headerName: "Estado", flex: 1 },
     {
       field: "actions",
       headerName: "Acciones",
-      width: 100,
       flex: 1,
       sortable: false,
       renderCell: (params) => (
         <Stack direction="row" spacing={1}>
-          <IconButton color="primary" size="small" onClick={() => handleEdit(params.row)}>
+          <IconButton
+            color="primary"
+            size="small"
+            onClick={() => handleEdit(params.row)}
+          >
             <EditIcon />
           </IconButton>
-          <IconButton color="error" size="small" onClick={() => openDelete(params.row)}>
+          <IconButton
+            color="error"
+            size="small"
+            onClick={() => openDelete(params.row)}
+          >
             <DeleteIcon />
           </IconButton>
         </Stack>
       ),
     },
   ];
+
+  const mappedRows = inventory.map((inv) => ({
+    id: inv.productId,
+    invId: inv.inventoryId ?? inv.id,
+    title: inv.productName ?? inv.product_name,
+    stock: inv.stock ?? inv.stock_quantity ?? 1,
+    status: Number(inv.stock) > 0 ? "Disponible" : "Sin stock",
+    image: Array.isArray(inv.imageUrls || inv.image_urls)
+      ? (inv.imageUrls || inv.image_urls)[0]
+      : null,
+  }));
 
   return (
     <ThemeProvider theme={theme}>
@@ -239,25 +226,24 @@ export default function Inventory() {
             width: "100%",
             maxWidth: 1280,
             mx: "auto",
-            mt: 4, 
+            mt: 4,
             textAlign: "center",
           }}
         >
-          <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-            <Typography variant="h4" fontWeight="bold" color="text.primary">
+          <Box
+            display="flex"
+            justifyContent="space-between"
+            alignItems="center"
+            mb={3}
+          >
+            <Typography variant="h4" fontWeight="bold">
               Mi Inventario
             </Typography>
+
             <Button
               variant="contained"
               startIcon={<AddIcon />}
               onClick={handleOpenCreate}
-              sx={{
-                borderRadius: 2,
-                textTransform: "none",
-                px: 3,
-                py: 1,
-                fontWeight: 600,
-              }}
             >
               Nuevo producto
             </Button>
@@ -265,82 +251,93 @@ export default function Inventory() {
 
           <DataGrid
             columns={columns}
-            rows={products}
+            rows={mappedRows}
             disableColumnMenu
             disableRowSelectionOnClick
+            autoHeight
             initialState={{
-              pagination: { paginationModel: { pageSize: 5, page: 0 } },
-            }}
-            pageSizeOptions={[5, 10]}
-            sx={{
-              borderRadius: 2,
-              border: `1px solid ${theme.palette.divider}`,
-              "& .MuiDataGrid-columnHeaders": {
-                backgroundColor: theme.palette.grey[200],
-                fontWeight: "bold",
+              pagination: {
+                paginationModel: { pageSize: 5, page: 0 },
               },
             }}
-            autoHeight
+            pageSizeOptions={[5, 10]}
           />
 
-          <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
-            <DialogTitle sx={{ color: "primary.main", fontWeight: "bold" }}>
+          <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm">
+            <DialogTitle>
               {editingProduct ? "Editar producto" : "Agregar nuevo producto"}
             </DialogTitle>
-            <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
+
+            <DialogContent
+              sx={{ display: "flex", flexDirection: "column", gap: 2 }}
+            >
               {!editingProduct && (
                 <FormControl fullWidth>
                   <InputLabel>Producto</InputLabel>
+
                   <Select
                     label="Producto"
-                    value={formData.productId || ""}
+                    value={formData.productId}
                     onChange={(e) =>
                       setFormData({ ...formData, productId: e.target.value })
                     }
-                    disabled={productsLoading || productsList.length === 0}
                   >
-                    {productsLoading && (
+                    {productsLoading ? (
                       <MenuItem disabled>
-                        <CircularProgress size={18} /> Cargando productos...
+                        <CircularProgress size={18} sx={{ mr: 1 }} /> Cargando...
                       </MenuItem>
-                    )}
-                    {!productsLoading &&
-                      productsList.length > 0 &&
+                    ) : (
                       productsList.map((p) => (
-                        <MenuItem key={p.id ?? p.productId} value={String(p.id ?? p.productId)}>
+                        <MenuItem key={p.id} value={p.id}>
                           {p.productName}
                         </MenuItem>
-                      ))}
+                      ))
+                    )}
                   </Select>
                 </FormControl>
               )}
+
               <TextField
                 label="Stock"
                 type="number"
                 value={formData.stock}
                 onChange={(e) =>
-                  setFormData({ ...formData, stock: Number(e.target.value) || 0 })
+                  setFormData({ ...formData, stock: Number(e.target.value) })
                 }
-                error={Number(formData.stock) < 0}
-                helperText={Number(formData.stock) < 0 ? "El stock debe ser 0 o positivo" : ""}
+                error={formData.stock < 0}
+                helperText={formData.stock < 0 ? "Debe ser positivo" : ""}
               />
             </DialogContent>
+
             <DialogActions>
-              <Button onClick={handleClose}>Cancelar</Button>
+              <Button onClick={() => setOpen(false)}>Cancelar</Button>
+
               <Button variant="contained" onClick={handleSave}>
                 {editingProduct ? "Guardar cambios" : "Guardar"}
               </Button>
             </DialogActions>
           </Dialog>
 
-          <Dialog open={deleteDialogOpen} onClose={cancelDelete}>
+          <Dialog
+            open={deleteDialogOpen}
+            onClose={() => setDeleteDialogOpen(false)}
+          >
             <DialogTitle>Confirmar eliminación</DialogTitle>
+
             <DialogContent>
-              <Typography>¿Seguro que deseas eliminar este producto del inventario?</Typography>
+              <Typography>¿Eliminar este producto del inventario?</Typography>
             </DialogContent>
+
             <DialogActions>
-              <Button onClick={cancelDelete}>Cancelar</Button>
-              <Button onClick={confirmDelete} color="error" variant="contained">
+              <Button onClick={() => setDeleteDialogOpen(false)}>
+                Cancelar
+              </Button>
+
+              <Button
+                variant="contained"
+                color="error"
+                onClick={confirmDelete}
+              >
                 Eliminar
               </Button>
             </DialogActions>
