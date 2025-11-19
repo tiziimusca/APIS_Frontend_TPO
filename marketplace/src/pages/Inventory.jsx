@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   Paper,
   Box,
@@ -24,7 +24,6 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import { jwtDecode } from "jwt-decode";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
-import { getAllProducts, getProductById } from "../services/productService";
 
 // Redux
 import { useDispatch, useSelector } from "react-redux";
@@ -35,10 +34,12 @@ import {
   deleteInventoryThunk,
   selectInventoryIsFresh,
 } from "../redux/inventorySlice";
+import { fetchProducts, selectProductsAreFresh } from "../redux/productsSlice";
 
 export default function Inventory() {
   const dispatch = useDispatch();
   const [userId, setUserId] = useState(null);
+  const hasFetchedRef = useRef(false);
 
   const inventory = useSelector(
     (state) => state.inventory.byUser[userId]?.items || []
@@ -48,8 +49,11 @@ export default function Inventory() {
   );
   const isFresh = useSelector((state) => selectInventoryIsFresh(state, userId));
 
-  const [productsList, setProductsList] = useState([]);
-  const [productsLoading, setProductsLoading] = useState(false);
+  // Redux products state
+  const productsState = useSelector((state) => state.products);
+  const productsAreFresh = useSelector((state) => selectProductsAreFresh(state));
+  const productsList = productsState.items || [];
+  const productsLoading = productsState.status === 'pending';
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [toDelete, setToDelete] = useState(null);
@@ -67,25 +71,24 @@ export default function Inventory() {
     setUserId(decoded.userId);
   }, []);
 
-useEffect(() => {
-  if (!userId) return;
+  useEffect(() => {
+    if (!userId) return;
+    if (hasFetchedRef.current) return; // Ya se hizo el fetch
 
-  if (!isFresh && inventoryStatus !== "pending") {
-    dispatch(fetchInventoryByUserId(userId));
-  }
-}, [userId, isFresh, inventoryStatus]);
+    // Solo fetch si cache no está fresco
+    if (!isFresh && inventoryStatus !== "pending") {
+      dispatch(fetchInventoryByUserId(userId));
+      hasFetchedRef.current = true;
+    }
+  }, [userId, isFresh, inventoryStatus, dispatch]);
 
   const handleOpenCreate = async () => {
     setEditingProduct(null);
     setFormData({ productId: "", stock: 1 });
 
-    try {
-      setProductsLoading(true);
-      const res = await getAllProducts(0, 500);
-      const list = res?.content ?? res ?? [];
-      setProductsList(Array.isArray(list) ? list : []);
-    } finally {
-      setProductsLoading(false);
+    // Fetch products from Redux if not fresh
+    if (!productsAreFresh && productsState.status !== 'pending') {
+      dispatch(fetchProducts({ page: 0, pageSize: 500 }));
     }
 
     setOpen(true);
@@ -151,22 +154,27 @@ useEffect(() => {
       field: "image",
       headerName: "Imagen",
       flex: 1,
-      renderCell: (params) => (
-        <img
-          src={params.value || "https://via.placeholder.com/70?text=Sin+imagen"}
-          alt="product"
-          onError={(e) => {
-            e.target.onerror = null;
-            e.target.src = "https://via.placeholder.com/70?text=Sin+imagen";
-          }}
-          style={{
-            width: 70,
-            height: 70,
-            objectFit: "cover",
-            borderRadius: 8,
-          }}
-        />
-      ),
+      renderCell: (params) => {
+        const [imgError, setImgError] = React.useState(false);
+        const placeholderImg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70'%3E%3Crect fill='%23ddd' width='70' height='70'/%3E%3Ctext fill='%23999' x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-size='10'%3ESin imagen%3C/text%3E%3C/svg%3E";
+        
+        return (
+          <img
+            src={imgError || !params.value ? placeholderImg : params.value}
+            alt="product"
+            onError={(e) => {
+              e.target.onerror = null;
+              setImgError(true);
+            }}
+            style={{
+              width: 70,
+              height: 70,
+              objectFit: "cover",
+              borderRadius: 8,
+            }}
+          />
+        );
+      },
     },
     { field: "title", headerName: "Título", flex: 1 },
     { field: "stock", headerName: "Stock", flex: 1 },

@@ -3,6 +3,7 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { getPurchaseDetailsByUserId } from "../services/purchaseDetailService";
 import { jwtDecode } from "jwt-decode";
 
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutos
 
 export const fetchRecords = createAsyncThunk(
   "record/fetchRecords",
@@ -39,8 +40,13 @@ const recordSlice = createSlice({
     purchases: [],
     loading: false,
     error: null,
+    lastFetch: 0,
   },
-  reducers: {},
+  reducers: {
+    invalidateRecordsCache: (state) => {
+      state.lastFetch = 0;
+    },
+  },
 
   extraReducers: (builder) => {
     builder
@@ -51,6 +57,7 @@ const recordSlice = createSlice({
       .addCase(fetchRecords.fulfilled, (state, action) => {
         state.purchases = action.payload;
         state.loading = false;
+        state.lastFetch = Date.now();
       })
       .addCase(fetchRecords.rejected, (state, action) => {
         state.loading = false;
@@ -59,4 +66,10 @@ const recordSlice = createSlice({
   },
 });
 
+export const selectRecordsAreFresh = (state) => {
+  if (!state || !state.record || !state.record.lastFetch) return false;
+  return Date.now() - state.record.lastFetch < CACHE_TTL;
+};
+
+export const { invalidateRecordsCache } = recordSlice.actions;
 export default recordSlice.reducer;

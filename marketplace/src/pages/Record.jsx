@@ -9,16 +9,20 @@ import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
 
 import { useDispatch, useSelector } from "react-redux";
-import { fetchRecords } from "../redux/RecordSlice";
+import { fetchRecords, selectRecordsAreFresh } from "../redux/RecordSlice";
 
 export default function Record() {
 
   const dispatch = useDispatch();
   const { purchases, loading, error } = useSelector((state) => state.record);
+  const recordsAreFresh = useSelector(selectRecordsAreFresh);
 
   useEffect(() => {
-    dispatch(fetchRecords());
-  }, [dispatch]);
+    // Solo fetch si el cache no está fresco
+    if (!recordsAreFresh && !loading) {
+      dispatch(fetchRecords());
+    }
+  }, [dispatch, recordsAreFresh, loading]);
 
   const columns = [
     { field: "productName", headerName: "Título", flex: 1.2, minWidth: 150 },
