@@ -8,6 +8,7 @@ import userDetailReducer from './userDetailSlice';
 import inventoryReducer from './inventorySlice';
 import commentsReducer from './commentsSlice';
 import recordReducer from './RecordSlice.js';
+import purchaseReducer from './purchaseSlice.js';
 
 export const store = configureStore({
   reducer: {
@@ -20,5 +21,6 @@ export const store = configureStore({
     products: productsReducer,
     productDetail: productDetailReducer,
     auth: authReducer,
+    purchase: purchaseReducer,
   },
 });

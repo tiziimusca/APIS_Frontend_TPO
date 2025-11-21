@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Box, AppBar, Toolbar, Typography, Button, Drawer, List, ListItem, ListItemIcon, ListItemText, CssBaseline, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Chip, Stack, Pagination, CircularProgress, Alert } from '@mui/material';
+import { Box, AppBar, Toolbar, Typography, Button, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, CssBaseline, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Chip, Stack, Pagination, CircularProgress, Alert, Snackbar } from '@mui/material';
 import PeopleIcon from '@mui/icons-material/People';
 import BrushIcon from '@mui/icons-material/Brush';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
@@ -12,10 +12,13 @@ import TextField from '@mui/material/TextField';
 import IconButton from '@mui/material/IconButton';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
-import { getAllUsers, updateUser, deleteUser } from '../services/userService';
-import { register } from '../services/authService';
-import { getAllProducts } from '../services/productService';
-import { getAllPurchases } from '../services/purchaseService';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { fetchAllUsers, deleteUserById, updateUserProfile, selectUserAreFresh } from '../redux/userDetailSlice';
+import { fetchProducts, selectProductsAreFresh } from '../redux/productsSlice';
+import { fetchPurchases, selectPurchasesAreFresh } from '../redux/purchaseSlice';
+import {registerUser as register} from '../redux/authSlice';
+import { useEffect } from 'react';
 
 const drawerWidth = 220;
 
@@ -27,21 +30,43 @@ const navItems = [
 
 export default function Dashboard() {
   const [selectedNav, setSelectedNav] = React.useState(0);
-  // Users
-  const [userList, setUserList] = React.useState([]);
-  const [userPage, setUserPage] = React.useState(1);
-  const [userTotalPages, setUserTotalPages] = React.useState(1);
-  const [userLoading, setUserLoading] = React.useState(false);
-  // Productos
-  const [artworks, setArtworks] = React.useState([]);
-  const [artPage, setArtPage] = React.useState(1);
-  const [artTotalPages, setArtTotalPages] = React.useState(1);
-  const [artLoading, setArtLoading] = React.useState(false);
-  // transacciones
-  const [transactions, setTransactions] = React.useState([]);
-  const [txPage, setTxPage] = React.useState(1);
-  const [txTotalPages, setTxTotalPages] = React.useState(1);
-  const [txLoading, setTxLoading] = React.useState(false);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  // Users from Redux
+  const {
+    items: users = [],
+    status: usersStatus = 'idle',
+    totalPages: userTotalPages = 1,
+    currentPage: userCurrentPage = 0,
+  } = useSelector((state) => state.userDetail || {});
+
+  const usersAreFresh = useSelector(selectUserAreFresh);
+
+  console.log('Users in Dashboard:', users);
+
+  // Products from Redux
+  const {
+    items: products = [],
+    status: productsStatus = 'idle',
+    totalPages: artTotalPages = 1,
+    currentPage: artPage = 0,
+  } = useSelector((state) => state.products || {});
+
+  const productsAreFresh = useSelector(selectProductsAreFresh);
+
+  // Purchases from Redux (store key is 'purchase')
+  const {
+    purchases = [],
+    loading: purchasesLoading = 'idle',
+    totalPages: txTotalPages = 1,
+    currentPage: txCurrentPage = 0,
+  } = useSelector((state) => state.purchase || {});
+
+  const purchasesAreFresh = useSelector(selectPurchasesAreFresh);
+
+
+  console.log('Purchases in Dashboard:', purchases);
 
   const [openAddUser, setOpenAddUser] = React.useState(false);
   const [newUser, setNewUser] = React.useState({ 
@@ -67,39 +92,34 @@ export default function Dashboard() {
   });
   const [errorMessage, setErrorMessage] = React.useState('');
   const [editErrorMessage, setEditErrorMessage] = React.useState('');
+  // Snackbar for toasts
+  const [snackbarOpen, setSnackbarOpen] = React.useState(false);
+  const [snackbarMsg, setSnackbarMsg] = React.useState('');
+  const [snackbarSeverity, setSnackbarSeverity] = React.useState('success');
+  const showSnackbar = (message, severity = 'success') => {
+    setSnackbarMsg(message);
+    setSnackbarSeverity(severity);
+    setSnackbarOpen(true);
+  };
+  const handleCloseSnackbar = (_, reason) => {
+    if (reason === 'clickaway') return;
+    setSnackbarOpen(false);
+  };
 
-  React.useEffect(() => {
-    setUserLoading(true);
-    getAllUsers(userPage - 1, 10)
-      .then(res => {
-        setUserList(res.content || []);
-        setUserTotalPages(res.totalPages || 1);
-      })
-      .catch(() => setUserList([]))
-      .finally(() => setUserLoading(false));
-  }, [userPage]);
+  useEffect(() => {
+    // Evitar dispatchs redundantes: solo solicitar si la caché expiró y no hay una carga en curso
+    if (usersStatus !== 'pending' && !usersAreFresh) {
+      dispatch(fetchAllUsers({ page: userCurrentPage || 0, size: 10 }));
+    }
 
-  React.useEffect(() => {
-    setArtLoading(true);
-    getAllProducts(artPage - 1, 10)
-      .then(res => {
-        setArtworks(res.content || []);
-        setArtTotalPages(res.totalPages || 1);
-      })
-      .catch(() => setArtworks([]))
-      .finally(() => setArtLoading(false));
-  }, [artPage]);
+    if (productsStatus !== 'pending' && !productsAreFresh) {
+      dispatch(fetchProducts({ page: artPage || 0, pageSize: 10 }));
+    }
 
-  React.useEffect(() => {
-    setTxLoading(true);
-    getAllPurchases(txPage - 1, 10)
-      .then(res => {
-        setTransactions(res.content || []);
-        setTxTotalPages(res.totalPages || 1);
-      })
-      .catch(() => setTransactions([]))
-      .finally(() => setTxLoading(false));
-  }, [txPage]);
+    if (purchasesLoading !== 'loading' && !purchasesAreFresh) {
+      dispatch(fetchPurchases({ page: txCurrentPage || 0, pageSize: 10 }));
+    }
+  }, [dispatch, usersAreFresh, productsAreFresh, purchasesAreFresh, usersStatus, productsStatus, purchasesLoading]);
 
   const handleNavClick = (idx) => setSelectedNav(idx);
   const handleOpenAddUser = () => setOpenAddUser(true);
@@ -136,28 +156,31 @@ export default function Dashboard() {
         return;
       }
     }
-    // Enviar contraseña default
+    
     const defaultPassword = 'Cambiar1234';
     const userToRegister = { ...newUser, password: defaultPassword };
-    // Llamada al endpoint de registro para crear el usuario
-    register(userToRegister)
-      .then(() => {
-        getAllUsers(userPage - 1, 10)
-          .then(res => {
-            setUserList(res.content || []);
-            setUserTotalPages(res.totalPages || 1);
-          })
-          .catch(() => setUserList([]));
-        setOpenAddUser(false);
-        setNewUser({ 
-          name: '', 
-          surname: '', 
-          prophilePhoto: '', 
-          email: '', 
-          birthDate: '', 
-          role: 'USER', 
-          verification: false 
-        });
+    // Llamada al endpoint de registro para crear el usuario (usando thunk)
+    dispatch(register(userToRegister))
+      .then((action) => {
+        if (action.type && action.type.endsWith('/fulfilled')) {
+          // Refrescar lista de usuarios
+                dispatch(fetchAllUsers({ page: userCurrentPage || 0, size: 10 }));
+                setOpenAddUser(false);
+                setNewUser({ 
+                  name: '', 
+                  surname: '', 
+                  prophilePhoto: '', 
+                  email: '', 
+                  birthDate: '', 
+                  role: 'USER', 
+                  verification: false 
+                });
+                showSnackbar('Usuario creado correctamente', 'success');
+        } else {
+          const errMsg = action.payload || 'Error al crear usuario. Por favor, intente de nuevo.';
+          setErrorMessage(errMsg);
+          showSnackbar(errMsg, 'error');
+        }
       })
       .catch(err => {
         let msg = 'Error al crear usuario. Por favor, intente de nuevo.';
@@ -165,6 +188,7 @@ export default function Dashboard() {
           msg = err.response.data.message;
         }
         setErrorMessage(msg);
+        showSnackbar(msg, 'error');
       });
   };
   const handleViewUser = (user) => setViewUser(user);
@@ -197,40 +221,35 @@ export default function Dashboard() {
       }
     }
     
-    updateUser(editUser.userId, editUserData)
-      .then(() => {
-        getAllUsers(userPage - 1, 10)
-          .then(res => {
-            setUserList(res.content || []);
-            setUserTotalPages(res.totalPages || 1);
-          })
-          .catch(() => setUserList([]));
-        
-        setEditUser(null);
+    dispatch(updateUserProfile({ userId: editUser.userId, payload: editUserData }))
+      .then((action) => {
+        if (action.type && action.type.endsWith('/fulfilled')) {
+          dispatch(fetchAllUsers({ page: userCurrentPage || 0, size: 10 }));
+          setEditUser(null);
+        } else {
+              const errMsg = 'Error al actualizar usuario. Por favor, intente de nuevo.';
+              setEditErrorMessage(errMsg);
+              showSnackbar(errMsg, 'error');
+        }
       })
-      .catch(err => {
-        setEditErrorMessage('Error al actualizar usuario. Por favor, intente de nuevo.');
-      });
+      .catch(() => setEditErrorMessage('Error al actualizar usuario. Por favor, intente de nuevo.'));
   };
   const handleCloseEditUser = () => {
     setEditUser(null);
     setEditErrorMessage('');
   };
+
   const handleDeleteUser = (user) => setDeleteUserDialog(user);
   const handleConfirmDeleteUser = () => {
-    deleteUser(deleteUserDialog.userId)
-      .then(() => {
-        getAllUsers(userPage - 1, 10)
-          .then(res => {
-            setUserList(res.content || []);
-            setUserTotalPages(res.totalPages || 1);
-          })
-          .catch(() => setUserList([]));
-        setDeleteUserDialog(null);
+    dispatch(deleteUserById(deleteUserDialog.userId))
+      .then((action) => {
+        if (action.type && action.type.endsWith('/fulfilled')) {
+          dispatch(fetchAllUsers({ page: userCurrentPage || 0, size: 10 }));
+          setDeleteUserDialog(null);
+          showSnackbar('Usuario eliminado correctamente', 'success');
+        }
       })
-      .catch(err => {
-        console.error('Error al eliminar usuario:', err);
-      });
+      .catch(err => console.error('Error al eliminar usuario:', err));
   };
   const handleCloseDeleteUser = () => setDeleteUserDialog(null);
 
@@ -254,7 +273,7 @@ export default function Dashboard() {
           </Toolbar>
         </AppBar>
         <Paper sx={{ width: '100%', overflow: 'hidden', borderRadius: 3 }}>
-          {userLoading ? (
+          {usersStatus === 'pending' ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 120 }}>
               <CircularProgress />
             </Box>
@@ -272,7 +291,7 @@ export default function Dashboard() {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {userList.map((user) => (
+                    {users.map((user) => (
                       <TableRow key={user.email || user.userId} hover>
                         <TableCell sx={{ fontWeight: 'medium' }}>{user.name} {user.surname}</TableCell>
                         <TableCell sx={{ color: 'text.secondary' }}>{user.email}</TableCell>
@@ -305,7 +324,7 @@ export default function Dashboard() {
                 </Table>
               </TableContainer>
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-                <Pagination count={userTotalPages} page={userPage} onChange={(_, val) => setUserPage(val)} color="primary" />
+                <Pagination count={userTotalPages} page={userCurrentPage + 1} onChange={(_, val) => dispatch(fetchAllUsers({ page: val - 1, size: 10 }))} color="primary" />
               </Box>
             </>
           )}
@@ -323,7 +342,7 @@ export default function Dashboard() {
           </Toolbar>
         </AppBar>
         <Paper sx={{ width: '100%', overflow: 'hidden', borderRadius: 3 }}>
-          {artLoading ? (
+          {productsStatus === 'pending' ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 120 }}>
               <CircularProgress />
             </Box>
@@ -340,7 +359,7 @@ export default function Dashboard() {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {artworks.map((art, idx) => (
+                    {products.map((art, idx) => (
                       <TableRow key={art.productId || idx} hover>
                         <TableCell sx={{ fontWeight: 'medium' }}>{art.productName}</TableCell>
                         <TableCell>{art.authorName}</TableCell>
@@ -352,7 +371,7 @@ export default function Dashboard() {
                 </Table>
               </TableContainer>
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-                <Pagination count={artTotalPages} page={artPage} onChange={(_, val) => setArtPage(val)} color="primary" />
+                <Pagination count={artTotalPages} page={artPage + 1} onChange={(_, val) => dispatch(fetchProducts({ page: val - 1, pageSize: 10 }))} color="primary" />
               </Box>
             </>
           )}
@@ -370,7 +389,7 @@ export default function Dashboard() {
           </Toolbar>
         </AppBar>
         <Paper sx={{ width: '100%', overflow: 'hidden', borderRadius: 3 }}>
-          {txLoading ? (
+          {purchasesLoading === 'loading' ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 120 }}>
               <CircularProgress />
             </Box>
@@ -389,7 +408,7 @@ export default function Dashboard() {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {transactions.map((tx, idx) => (
+                    {purchases.map((tx, idx) => (
                       <TableRow key={tx.purchaseId || idx} hover>
                         <TableCell sx={{ fontWeight: 'medium' }}>{tx.purchaseId}</TableCell>
                         <TableCell>{tx.buyerName}</TableCell>
@@ -403,7 +422,7 @@ export default function Dashboard() {
                 </Table>
               </TableContainer>
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-                <Pagination count={txTotalPages} page={txPage} onChange={(_, val) => setTxPage(val)} color="primary" />
+                <Pagination count={txTotalPages} page={txCurrentPage + 1} onChange={(_, val) => dispatch(fetchPurchases(val - 1))} color="primary" />
               </Box>
             </>
           )}
@@ -434,24 +453,22 @@ export default function Dashboard() {
             </Typography>
             <List>
               {navItems.map((item, idx) => (
-                <ListItem 
-                  button 
-                  key={item.text} 
-                  selected={selectedNav === idx} 
-                  sx={{ 
-                    borderRadius: 2, 
-                    mb: 1,
-                    '&.Mui-selected': {
-                      bgcolor: 'primary.light',
-                      '&:hover': {
+                <ListItem key={item.text} sx={{ mb: 1, borderRadius: 2 }} disablePadding>
+                  <ListItemButton
+                    selected={selectedNav === idx}
+                    onClick={() => handleNavClick(idx)}
+                    sx={{
+                      width: '100%',
+                      borderRadius: 2,
+                      '&.Mui-selected': {
                         bgcolor: 'primary.light',
-                      }
-                    }
-                  }} 
-                  onClick={() => handleNavClick(idx)}
-                >
-                  <ListItemIcon>{item.icon}</ListItemIcon>
-                  <ListItemText primary={item.text} />
+                        '&:hover': { bgcolor: 'primary.light' },
+                      },
+                    }}
+                  >
+                    <ListItemIcon>{item.icon}</ListItemIcon>
+                    <ListItemText primary={item.text} />
+                  </ListItemButton>
                 </ListItem>
               ))}
             </List>
@@ -460,7 +477,7 @@ export default function Dashboard() {
         <Box component="main" sx={{ flexGrow: 1, p: 4 }}>
           {mainContent}
         </Box>
-        {/* Add User Dialog */}
+
         <Dialog open={openAddUser} onClose={handleCloseAddUser} maxWidth="sm" fullWidth>
           <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             Agregar Usuario
@@ -683,6 +700,12 @@ export default function Dashboard() {
             <Button onClick={handleConfirmDeleteUser} variant="contained" color="error">Eliminar</Button>
           </DialogActions>
         </Dialog>
+        {/* Snackbar toasts */}
+        <Snackbar open={snackbarOpen} autoHideDuration={4000} onClose={handleCloseSnackbar} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+          <Alert onClose={handleCloseSnackbar} severity={snackbarSeverity} sx={{ width: '100%' }}>
+            {snackbarMsg}
+          </Alert>
+        </Snackbar>
       </Box>
     </ThemeProvider>
   );
