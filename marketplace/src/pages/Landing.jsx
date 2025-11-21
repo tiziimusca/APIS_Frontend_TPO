@@ -24,7 +24,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
-import { getAllPublications } from "../services/publicationService";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchFeaturedPublications, selectFeaturedAreFresh } from "../redux/publicationsSlice";
 
 const MotionBox = motion(Box);
 const MotionCard = motion(Card);
@@ -32,28 +33,23 @@ const MotionTypography = motion(Typography);
 
 export default function Landing() {
   const navigate = useNavigate();
-  const [featuredArt, setFeaturedArt] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+  
+  // Redux state
+  const { featured: featuredArt, featuredStatus } = useSelector((state) => state.publications);
+  const featuredAreFresh = useSelector(selectFeaturedAreFresh);
+  const loading = featuredStatus === 'pending';
 
   // Hook de framer-motion para el scroll
   const { scrollY } = useScroll();
   const backgroundY = useTransform(scrollY, [0, 500], [0, 150]);
 
   useEffect(() => {
-    const loadFeaturedArt = async () => {
-      try {
-        setLoading(true);
-        const data = await getAllPublications(0, 6, {});
-        const publications = data?.content || [];
-        setFeaturedArt(publications.slice(0, 3));
-      } catch (error) {
-        console.error("Error cargando obras destacadas:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadFeaturedArt();
-  }, []);
+    // Solo fetch si cache no está fresco
+    if (!featuredAreFresh && featuredStatus !== 'pending') {
+      dispatch(fetchFeaturedPublications());
+    }
+  }, [dispatch, featuredAreFresh, featuredStatus]);
 
   const containerVariants = {
     hidden: { opacity: 0 },
