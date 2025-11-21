@@ -10,6 +10,7 @@ import commentsReducer from './commentsSlice';
 import recordReducer from './RecordSlice.js';
 import purchaseReducer from './purchaseSlice.js';
 import publicationsReducer from './publicationsSlice.js';
+import filtersReducer from './filtersSlice.js';
 
 export const store = configureStore({
   reducer: {
@@ -24,5 +25,6 @@ export const store = configureStore({
     auth: authReducer,
     purchase: purchaseReducer,
     publications: publicationsReducer,
+    filters: filtersReducer,
   },
 });
