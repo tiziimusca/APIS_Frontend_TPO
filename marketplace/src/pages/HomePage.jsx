@@ -65,6 +65,8 @@ export default function HomePage() {
 useEffect(() => {
   const handler = setTimeout(() => {
     if (publicacionesStatus === 'pending') return;
+    // Solo fetch si no hay datos frescos en cache
+    if (areFresh && publicaciones.length > 0) return;
 
     const payloadFilters = {
       publicationType: filters.publicationType || [],
@@ -82,7 +84,7 @@ useEffect(() => {
   }, 300);
 
   return () => clearTimeout(handler);
-}, [dispatch, filters, publicacionesStatus]);
+}, [dispatch, filters.publicationType, filters.hasDiscount, filters.price, filters.minPrice, filters.query, filters.pageSize, filters.page, publicacionesStatus, areFresh, publicaciones.length]);
 
 useEffect(() => {
   setLocalSearch(filters.query || '');

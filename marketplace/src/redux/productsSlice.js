@@ -7,6 +7,7 @@ import {
   getProductsByCathegory,
   getProductsByTechnic,
   getProductsByPictureState,
+  getProductsByOwnerId,
 } from '../services/productService';
 import { createImage } from '../services/imageService';
 
@@ -117,6 +118,30 @@ export const createProduct = createAsyncThunk(
   }
 );
 
+// Thunk para obtener productos por owner
+const OWNER_CACHE_TTL = 5 * 60 * 1000; // 5 minutos
+
+export const fetchProductsByOwner = createAsyncThunk(
+  'products/fetchByOwner',
+  async (userId, { rejectWithValue }) => {
+    try {
+      const res = await getProductsByOwnerId(userId);
+      const list = res?.content ?? res ?? [];
+      return { userId, items: Array.isArray(list) ? list : [list] };
+    } catch (err) {
+      return rejectWithValue(err.response?.data || err.message);
+    }
+  },
+  {
+    condition: (userId, { getState }) => {
+      const entry = getState().products?.byOwner?.[userId];
+      if (!entry || !entry.lastFetch) return true;
+      const isFresh = Date.now() - entry.lastFetch < OWNER_CACHE_TTL;
+      return !isFresh;
+    }
+  }
+);
+
 const productsSlice = createSlice({
   name: 'products',
   initialState: {
@@ -130,6 +155,8 @@ const productsSlice = createSlice({
     savingError: null,
     lastFetch: null,
     isPagedResponse: true, // indica si el backend pagina o no
+    byOwner: {}, // para almacenar productos por owner
+    byName: {}, // para almacenar productos por nombre con TTL
   },
   reducers: {
     clearError: (state) => {
@@ -175,6 +202,19 @@ const productsSlice = createSlice({
         state.isPagedResponse = action.payload.isPagedResponse;
         state.currentPage = action.payload.requestedPage;
         state.allItems = action.payload.allItems || [];
+        
+        // Cachear cada producto por nombre
+        const products = action.payload.products || [];
+        if (!state.byName) state.byName = {};
+        products.forEach(product => {
+          const name = product.productName || product.name;
+          if (name) {
+            state.byName[name] = {
+              data: product,
+              lastFetch: Date.now(),
+            };
+          }
+        });
       })
       .addCase(searchProducts.rejected, (state, action) => {
         state.status = 'failed';
@@ -193,6 +233,31 @@ const productsSlice = createSlice({
       .addCase(createProduct.rejected, (state, action) => {
         state.saving = false;
         state.savingError = action.payload;
+      })
+      // fetchProductsByOwner
+      .addCase(fetchProductsByOwner.pending, (state, action) => {
+        const userId = action.meta.arg;
+        if (!state.byOwner) state.byOwner = {};
+        if (!state.byOwner[userId]) state.byOwner[userId] = {};
+        state.byOwner[userId].status = 'pending';
+        state.byOwner[userId].error = null;
+      })
+      .addCase(fetchProductsByOwner.fulfilled, (state, action) => {
+        const { userId, items } = action.payload;
+        if (!state.byOwner) state.byOwner = {};
+        state.byOwner[userId] = {
+          items: items || [],
+          lastFetch: Date.now(),
+          status: 'succeeded',
+          error: null,
+        };
+      })
+      .addCase(fetchProductsByOwner.rejected, (state, action) => {
+        const userId = action.meta.arg;
+        if (!state.byOwner) state.byOwner = {};
+        if (!state.byOwner[userId]) state.byOwner[userId] = {};
+        state.byOwner[userId].status = 'failed';
+        state.byOwner[userId].error = action.payload || action.error?.message;
       });
   },
 });
@@ -202,7 +267,20 @@ export const { clearError, clearSavingError, invalidateCache, setPage } = produc
 // Selector para verificar si los datos están frescos (menos de 5 minutos)
 export const selectProductsAreFresh = (state) => {
   const CACHE_TIME = 5 * 60 * 1000; // 5 minutos
-  return state.products.lastFetch && (Date.now() - state.products.lastFetch) < CACHE_TIME;
+  return !!state.products?.lastFetch && (Date.now() - state.products.lastFetch) < CACHE_TIME;
+};
+
+// Selector para obtener producto por nombre desde cache
+export const selectProductByName = (state, productName) => {
+  return state.products?.byName?.[productName]?.data || null;
+};
+
+// Selector para verificar si un producto por nombre está fresco
+export const selectProductByNameIsFresh = (state, productName) => {
+  const CACHE_TIME = 5 * 60 * 1000; // 5 minutos
+  const entry = state.products?.byName?.[productName];
+  if (!entry || !entry.lastFetch) return false;
+  return (Date.now() - entry.lastFetch) < CACHE_TIME;
 };
 
 export default productsSlice.reducer;

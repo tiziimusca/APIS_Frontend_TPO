@@ -5,10 +5,12 @@ import {
   updateAuthor as updateAuthorAPI, 
   deleteAuthor as deleteAuthorAPI, 
   getAuthorByName, 
-  getAuthorsByNationality 
+  getAuthorsByNationality,
+  getAuthorById
 } from '../services/authorService';
 
 const PAGE_SIZE = 200;
+const AUTHOR_ID_CACHE_TTL = 5 * 60 * 1000; // 5 minutos
 
 // Normalize para comparaciones
 const normalize = (s = '') => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -63,6 +65,31 @@ export const searchAuthors = createAsyncThunk(
       return { authors: list, totalPages };
     } catch (error) {
       return rejectWithValue(error.message || 'No se pudieron buscar los autores');
+    }
+  }
+);
+
+// Thunk para obtener autor por ID con caché TTL (condition corta si fresco)
+export const fetchAuthorById = createAsyncThunk(
+  'authors/fetchById',
+  async (id, { rejectWithValue }) => {
+    try {
+      const data = await getAuthorById(id);
+      return { id, data };
+    } catch (error) {
+      // Si es 404 devolvemos null controlado
+      if (error?.response?.status === 404) {
+        return { id, data: null, notFound: true };
+      }
+      return rejectWithValue(error.message || 'Error al obtener autor');
+    }
+  },
+  {
+    condition: (id, { getState }) => {
+      const entry = getState().authors?.byId?.[id];
+      if (!entry || !entry.lastFetch) return true;
+      const fresh = Date.now() - entry.lastFetch < AUTHOR_ID_CACHE_TTL;
+      return !fresh;
     }
   }
 );
@@ -140,6 +167,7 @@ const authorsSlice = createSlice({
     savingError: null,
     deleting: {}, // { [authorId]: 'pending' | 'failed' }
     lastFetch: null, // timestamp del último fetch exitoso
+    byId: {}, // { [id]: { data, status, error, lastFetch, notFound } }
   },
   reducers: {
     clearError: (state) => {
@@ -238,6 +266,29 @@ const authorsSlice = createSlice({
       .addCase(fetchNationalities.rejected, (state) => {
         state.nationalities = [];
       });
+    // fetchAuthorById
+    builder
+      .addCase(fetchAuthorById.pending, (state, action) => {
+        const id = action.meta.arg;
+        if (!state.byId[id]) state.byId[id] = { data: null, status: 'idle', error: null, lastFetch: 0, notFound: false };
+        state.byId[id].status = 'pending';
+        state.byId[id].error = null;
+      })
+      .addCase(fetchAuthorById.fulfilled, (state, action) => {
+        const { id, data, notFound } = action.payload;
+        state.byId[id] = { data, status: 'succeeded', error: null, lastFetch: Date.now(), notFound: !!notFound };
+        // opcional: si data existe, actualizar items (sin duplicar)
+        if (data) {
+          const exists = state.items.some(a => a.id === data.id);
+          if (!exists) state.items.push(data);
+        }
+      })
+      .addCase(fetchAuthorById.rejected, (state, action) => {
+        const id = action.meta.arg;
+        if (!state.byId[id]) state.byId[id] = { data: null, status: 'idle', error: null, lastFetch: 0, notFound: false };
+        state.byId[id].status = 'failed';
+        state.byId[id].error = action.payload || action.error?.message;
+      });
   },
 });
 
@@ -247,6 +298,13 @@ export const { clearError, clearSavingError, invalidateCache } = authorsSlice.ac
 export const selectAuthorsAreFresh = (state) => {
   const CACHE_TIME = 5 * 60 * 1000; // 5 minutos
   return state.authors.lastFetch && (Date.now() - state.authors.lastFetch) < CACHE_TIME;
+};
+
+export const selectAuthorEntryById = (state, id) => state.authors.byId[id] || { data: null, status: 'idle', error: null, notFound: false };
+export const selectAuthorFreshById = (state, id) => {
+  const entry = state.authors.byId[id];
+  if (!entry || !entry.lastFetch) return false;
+  return Date.now() - entry.lastFetch < AUTHOR_ID_CACHE_TTL;
 };
 
 export default authorsSlice.reducer;

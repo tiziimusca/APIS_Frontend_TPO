@@ -20,14 +20,11 @@ import CloseIcon from "@mui/icons-material/Close";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
 import { jwtDecode } from "jwt-decode";
-import { getProductsByOwnerId } from "../services/productService";
+import { fetchProductsByOwner } from "../redux/productsSlice";
+import { fetchPublicationsByOwner, createPublication, updatePublication, deletePublication, selectOwnerPublicationEntry } from "../redux/publicationsSlice";
+import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import {
-  getPublicationsByOwnerId,
-  createPublication,
-  updatePublication,
-  deletePublication,
-} from "../services/publicationService";
+
 
 const emptyForm = {
   product: null,
@@ -39,8 +36,21 @@ const emptyForm = {
 };
 
 const MyPublications = () => {
-  const [publications, setPublications] = useState([]);
-  const [products, setProducts] = useState([]);
+  // leer user id y datos desde redux store
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const token = localStorage.getItem("token");
+  const decoded = token ? jwtDecode(token) : {};
+  const uid = decoded?.userId;
+  const productsByOwner = useSelector(state => state.products.byOwner?.[uid]?.items ?? []);
+  const pubEntry = useSelector(state => selectOwnerPublicationEntry(state, uid));
+  const pubsByOwner = pubEntry.items || [];
+  const products = productsByOwner || [];
+  const publications = pubsByOwner || [];
+  const pubStatus = pubEntry.status;
+  const pubError = pubEntry.error;
+  
+
   const [openForm, setOpenForm] = useState(false);
   const [openConfirm, setOpenConfirm] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -48,57 +58,30 @@ const MyPublications = () => {
   const [deletingId, setDeletingId] = useState(null);
   const [openErrorModal, setOpenErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const navigate = useNavigate();
-
+  
+  // Selectors de cache
+  const productsEntry = useSelector(state => state.products.byOwner?.[uid]);
+  const productsLastFetch = productsEntry?.lastFetch || 0;
+  const pubLastFetch = pubEntry?.lastFetch || 0;
+  
   useEffect(() => {
-    const loadAll = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        if (!token) return;
-        const { userId } = jwtDecode(token);
-
-        const prodResp = await getProductsByOwnerId(userId);
-        const mappedProducts = prodResp.map((p) => ({
-          id: p.productId,
-          productName: p.productName,
-          description: p.description,
-          imageUrls: p.imageUrls?.length
-            ? p.imageUrls
-            : ["https://via.placeholder.com/150"],
-        }));
-        setProducts(mappedProducts);
-
-        const pubsResp = await getPublicationsByOwnerId(userId);
-        const mappedPubs = pubsResp.map((p) => {
-          const product =
-            mappedProducts.find((mp) => mp.id === p.productId) ||
-            mappedProducts.find((mp) => mp.productName === p.productName);
-
-          return {
-            id: p.publicationId ?? p.id,
-            price: p.price,
-            state: p.state,
-            discount: p.discount,
-            publicationDate: p.publicationDate,
-            publicationType: p.publicationType,
-            product: {
-              id: product?.id ?? p.productId,
-              title: p.productName ?? product?.productName ?? "Sin nombre",
-              imageUrls: p.imageUrls?.length
-                ? p.imageUrls
-                : product?.imageUrls ?? ["https://via.placeholder.com/150"],
-            },
-          };
-        });
-
-        setPublications(mappedPubs);
-      } catch (err) {
-        console.error("Error cargando datos:", err);
-      }
-    };
-
-    loadAll();
-  }, []);
+    if (!uid) return;
+    
+    // Cache TTL de 5 minutos
+    const CACHE_TTL = 5 * 60 * 1000;
+    const now = Date.now();
+    
+    // Solo fetch si los datos no están frescos
+    const productsAreFresh = now - productsLastFetch < CACHE_TTL;
+    const pubsAreFresh = now - pubLastFetch < CACHE_TTL;
+    
+    if (!productsAreFresh) {
+      dispatch(fetchProductsByOwner(uid));
+    }
+    if (!pubsAreFresh) {
+      dispatch(fetchPublicationsByOwner(uid));
+    }
+  }, [dispatch, uid, productsLastFetch, pubLastFetch]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -111,41 +94,49 @@ const MyPublications = () => {
       setOpenErrorModal(true);
       return;
     }
+    if (!form.publicationType) {
+      setErrorMessage("Seleccioná el tipo de publicación");
+      setOpenErrorModal(true);
+      return;
+    }
+    if (Number(form.price) <= 0) {
+      setErrorMessage("El precio debe ser mayor a 0");
+      setOpenErrorModal(true);
+      return;
+    }
+    if (Number(form.discount) < 0 || Number(form.discount) > 100) {
+      setErrorMessage("El descuento debe estar entre 0 y 100");
+      setOpenErrorModal(true);
+      return;
+    }
+
+    const productId = form.product.id || form.product.productId;
+    
+    // Solo validar productId al crear una nueva publicación
+    if (!editingId && !productId) {
+      setErrorMessage("El producto seleccionado no tiene un ID válido");
+      setOpenErrorModal(true);
+      return;
+    }
 
     const payload = {
-      productId: form.product.id,
+      productId: productId,
       price: Number(form.price),
       state: true,
       discount: Number(form.discount),
-      publicationDate: new Date().toLocaleDateString('en-CA'), // YYYY-MM-DD en zona local
+      publicationDate: new Date().toISOString().slice(0,10), // YYYY-MM-DD UTC
       publicationType: form.publicationType,
     };
 
     try {
       if (editingId) {
-        await updatePublication(editingId, payload);
-        setPublications((prev) =>
-          prev.map((p) =>
-            p.id === editingId ? { ...p, ...payload, product: form.product } : p
-          )
-        );
+        // Al editar, no enviamos productId si no existe
+        if (!productId) {
+          delete payload.productId;
+        }
+        await dispatch(updatePublication({ id: editingId, data: payload, ownerId: uid })).unwrap();
       } else {
-        const created = await createPublication(payload);
-        const selectedProduct = products.find(p => p.id === form.product.id);
-        const newPublication = {
-          id: created.publicationId || created.id,
-          price: Number(created.price),
-          state: created.state,
-          discount: Number(created.discount),
-          publicationDate: created.publicationDate,
-          publicationType: created.publicationType,
-          product: {
-            id: selectedProduct.id,
-            title: selectedProduct.productName,
-            imageUrls: selectedProduct.imageUrls,
-          },
-        };
-        setPublications((prev) => [...prev, newPublication]);
+        await dispatch(createPublication({ data: payload, ownerId: uid })).unwrap();
       }
       setOpenForm(false);
       setForm(emptyForm);
@@ -165,8 +156,7 @@ const MyPublications = () => {
         return;
       }
 
-      await deletePublication(deletingId);
-      setPublications((prev) => prev.filter((p) => p.id !== deletingId));
+      await dispatch(deletePublication({ id: deletingId, ownerId: uid })).unwrap();
       setOpenConfirm(false);
       setDeletingId(null);
     } catch (error) {
@@ -220,9 +210,19 @@ const MyPublications = () => {
             </Button>
           </Box>
 
+          {pubStatus === 'pending' && (
+            <Typography variant="body1" sx={{ mb: 2 }}>Cargando publicaciones...</Typography>
+          )}
+          {pubError && (
+            <Typography variant="body2" color="error" sx={{ mb: 2 }}>Error: {pubError}</Typography>
+          )}
           <Grid container spacing={3}>
-            {publications.map((pub) => (
-              <Grid item xs={12} md={6} lg={4} key={pub.id}>
+            {(publications || []).map((pub) => {
+              const productName = pub.productName || pub.product?.productName || pub.product?.title || 'Sin nombre';
+              const imageUrl = pub.productPicture || pub.product_picture || pub.product?.imageUrls?.[0] || 'https://via.placeholder.com/300x140?text=Sin+Imagen';
+              
+              return (
+              <Grid item xs={12} md={6} lg={4} key={pub.id || pub.publicationId}>
                 <Paper
                   elevation={2}
                   sx={{
@@ -232,12 +232,12 @@ const MyPublications = () => {
                     cursor: "pointer",
                     "&:hover": { boxShadow: 6, transform: "scale(1.02)" },
                   }}
-                  onClick={() => navigate(`/publication/${pub.id}`)}
+                  onClick={() => navigate(`/publication/${pub.id || pub.publicationId}`)}
                 >
                   <Box>
                     <img
-                      src={pub.product.imageUrls[0]}
-                      alt={pub.product.title}
+                      src={imageUrl}
+                      alt={productName}
                       style={{
                         width: "100%",
                         height: 140,
@@ -247,22 +247,22 @@ const MyPublications = () => {
                     />
                   </Box>
                   <Typography variant="subtitle1" fontWeight="600" mt={1} mb={1}>
-                    {pub.product.title}
+                    {productName}
                   </Typography>
                   <Typography color="text.secondary">
-                    <b>Precio:</b> ${pub.price}
+                    <b>Precio:</b> ${pub.price || 0}
                   </Typography>
                   <Typography color="text.secondary">
                     <b>Estado:</b> {pub.state ? "Activo" : "Inactivo"}
                   </Typography>
                   <Typography color="text.secondary">
-                    <b>Descuento:</b> {pub.discount}%
+                    <b>Descuento:</b> {pub.discount || 0}%
                   </Typography>
                   <Typography color="text.secondary">
-                    <b>Fecha:</b> {pub.publicationDate}
+                    <b>Fecha:</b> {pub.publicationDate || 'N/A'}
                   </Typography>
                   <Typography color="text.secondary" mb={2}>
-                    <b>Tipo:</b> {pub.publicationType}
+                    <b>Tipo:</b> {pub.publicationType || 'N/A'}
                   </Typography>
                   <Box
                     sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}
@@ -271,9 +271,22 @@ const MyPublications = () => {
                       size="small"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setEditingId(pub.id);
+                        setEditingId(pub.id || pub.publicationId);
+                        // Buscar el producto completo en la lista de productos
+                        const productId = pub.productId || pub.product_id || pub.product?.productId || pub.product?.id;
+                        const foundProduct = products.find(p => {
+                          const pId = p.id || p.productId;
+                          return pId === productId || String(pId) === String(productId);
+                        });
+                        // Si no se encuentra el producto, crear uno temporal con los datos de la publicación
+                        const productToUse = foundProduct || {
+                          id: productId,
+                          productId: productId,
+                          productName: pub.productName,
+                          title: pub.productName
+                        };
                         setForm({
-                          product: pub.product,
+                          product: productToUse,
                           price: pub.price,
                           state: pub.state,
                           discount: pub.discount,
@@ -290,7 +303,7 @@ const MyPublications = () => {
                       color="error"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setDeletingId(pub.id);
+                        setDeletingId(pub.id || pub.publicationId);
                         setOpenConfirm(true);
                       }}
                     >
@@ -299,7 +312,8 @@ const MyPublications = () => {
                   </Box>
                 </Paper>
               </Grid>
-            ))}
+              );
+            })}
           </Grid>
         </Paper>
       </Box>
@@ -323,25 +337,35 @@ const MyPublications = () => {
           </IconButton>
         </DialogTitle>
         <DialogContent dividers>
-          <TextField
-            select
-            label="Producto"
-            name="product"
-            value={form.product?.id || ""}
-            onChange={(e) => {
-              const selected = products.find((p) => p.id === e.target.value);
-              setForm({ ...form, product: selected });
-            }}
-            fullWidth
-            margin="dense"
-            disabled={!!editingId}
-          >
-            {products.map((p) => (
-              <MenuItem key={p.id} value={p.id}>
-                {p.productName}
-              </MenuItem>
-            ))}
-          </TextField>
+          {editingId ? (
+            <TextField
+              label="Producto"
+              value={form.product?.productName || form.product?.title || 'Sin producto'}
+              fullWidth
+              margin="dense"
+              disabled
+              helperText="No se puede cambiar el producto al editar"
+            />
+          ) : (
+            <TextField
+              select
+              label="Producto"
+              name="product"
+              value={form.product?.id || form.product?.productId || ""}
+              onChange={(e) => {
+                const selected = products.find((p) => (p.id === e.target.value || p.productId === e.target.value));
+                setForm({ ...form, product: selected });
+              }}
+              fullWidth
+              margin="dense"
+            >
+              {(products || []).map((p) => (
+                <MenuItem key={p.id || p.productId} value={p.id || p.productId}>
+                  {p.productName || p.title || 'Sin nombre'}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           <TextField
             fullWidth
             margin="dense"
