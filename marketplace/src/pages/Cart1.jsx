@@ -9,75 +9,75 @@ import {
   Avatar,
   ListItemText,
   IconButton,
-  Paper
+  Paper,
+  Chip
 } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { ThemeProvider} from '@mui/material/styles';
 import theme from '../themes/theme';
- 
-const cartItems = [
-  {
-    id: 1,
-    title: "Abstract Landscape",
-    artist: "Anya Petrov",
-    price: 250.0,
-    image: "https://via.placeholder.com/100x100?text=Abstract+Landscape"
-  },
-  {
-    id: 2,
-    title: "Cityscape at Dusk",
-    artist: "Leo Maxwell",
-    price: 200.0,
-    image: "https://via.placeholder.com/100x100?text=Cityscape+at+Dusk"
-  },
-  {
-    id: 3,
-    title: "Floral Still Life",
-    artist: "Clara Bernard",
-    price: 180.0,
-    image: "https://via.placeholder.com/100x100?text=Floral+Still+Life"
-  }
-];
- 
+import { useSelector, useDispatch } from 'react-redux';
+import { selectCartItems, selectCartTotal, removeFromCart } from '../redux/cartSlice.js';
+
 const Cart1 = () => {
-    const subtotal = cartItems.reduce((acc, item) => acc + item.price, 0);
-    return (
-      <ThemeProvider theme={theme}>
-        <Paper elevation={3} sx={{ m:1, padding: 3 }}>
+  const dispatch = useDispatch();
+  const cartItems = useSelector(selectCartItems);
+  const subtotal = useSelector(selectCartTotal);
+  const currency = React.useMemo(() => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }), []);
+
+  const handleRemove = (item) => {
+    dispatch(removeFromCart({ productId: item.productId, publicationId: item.publicationId }));
+  };
+
+  return (
+    <ThemeProvider theme={theme}>
+      <Paper elevation={3} sx={{ m:1, p:3 }}>
         <Typography variant="h5" gutterBottom>
-            🛒 Tu carrito
+          🛒 Tu carrito
         </Typography>
-        <List>
+        {cartItems.length === 0 ? (
+          <Typography color="text.secondary">No hay productos en el carrito.</Typography>
+        ) : (
+          <List>
             {cartItems.map((item) => (
-            <ListItem key={item.id} secondaryAction={
-                <IconButton edge="end" aria-label="remove">
-                <DeleteIcon />
+              <ListItem key={`${item.publicationId}-${item.productId}`} secondaryAction={
+                <IconButton edge="end" aria-label="remove" onClick={() => handleRemove(item)}>
+                  <DeleteIcon />
                 </IconButton>
-            }>
+              }>
                 <ListItemAvatar>
-                <Avatar variant="square" src={item.image} />
+                  <Avatar variant="square" src={item.image || undefined} />
                 </ListItemAvatar>
                 <ListItemText
-                primary={item.title}
-                secondary={`Artista: ${item.artist} — $${item.price.toFixed(2)}`}
+                  primary={item.name}
+                  secondary={
+                    <Box display="flex" flexDirection="column" gap={0.5}>
+                      <Typography variant="body2">Artista: {item.authorName || 'Desconocido'}</Typography>
+                      <Box display="flex" alignItems="center" gap={1} flexWrap="wrap">
+                        <Typography variant="body2">Precio: {currency.format(item.finalPrice)}</Typography>
+                        {item.discount > 0 && item.discount < item.price && (
+                          <Chip size="small" color="secondary" label={`-${currency.format(item.discount)} (${Math.round((item.discount / item.price)*100)}% OFF)`} />
+                        )}
+                        <Typography variant="body2">Cantidad: {item.quantity}</Typography>
+                        <Typography variant="body2" fontWeight={600}>Total: {currency.format(item.finalPrice * item.quantity)}</Typography>
+                      </Box>
+                    </Box>
+                  }
                 />
-            </ListItem>
+              </ListItem>
             ))}
-        </List>
- 
+          </List>
+        )}
         <Divider sx={{ my: 2 }} />
- 
         <Box display="flex" justifyContent="space-between" mb={2}>
-            <Typography variant="subtitle1">Subtotal:</Typography>
-            <Typography variant="subtitle1">${subtotal.toFixed(2)}</Typography>
+          <Typography variant="subtitle1">Subtotal:</Typography>
+          <Typography variant="subtitle1">{currency.format(subtotal)}</Typography>
         </Box>
- 
         <Typography variant="body2" color="text.secondary" mb={2}>
-            El costo de envío se calcula en el siguiente paso.
+          El costo de envío se calcula en el siguiente paso.
         </Typography>
-        </Paper>
-      </ThemeProvider>
-    );
+      </Paper>
+    </ThemeProvider>
+  );
 };
- 
+
 export default Cart1;

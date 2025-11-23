@@ -13,42 +13,41 @@ import {
 } from '@mui/material';
 import {ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
- 
-const shippingRates = {
-  'United States': { standard: 10.00, express: 20.00 },
-  'Canada': { standard: 12.00, express: 22.00 },
-  'Brazil': { standard: 15.00, express: 25.00 },
-  'Argentina': { standard: 14.00, express: 24.00 },
-  'Germany': { standard: 18.00, express: 30.00 },
-  'Japan': { standard: 20.00, express: 35.00 }
-};
- 
+import { useDispatch, useSelector } from 'react-redux';
+import { setShippingField, selectShipping, SHIPPING_RATES } from '../redux/checkoutSlice.js';
+
 const Cart2 = () => {
+    const dispatch = useDispatch();
+    const shipping = useSelector(selectShipping);
     const [formData, setFormData] = useState({
-        fullName: '',
-        address: '',
-        city: '',
-        state: '',
-        zip: '',
-        country: '',
-        shippingType: 'standard'
+        fullName: shipping.fullName,
+        address: shipping.address,
+        city: shipping.city,
+        state: shipping.state,
+        zip: shipping.zip,
+        country: shipping.country,
+        shippingType: shipping.shippingType
     });
-    
-    const [shippingCost, setShippingCost] = useState(0);
-    
+    const [shippingCost, setShippingCost] = useState(shipping.shippingCost);
+
     useEffect(() => {
-        const countryRates = shippingRates[formData.country];
+        const countryRates = SHIPPING_RATES[formData.country];
         if (countryRates) {
-        setShippingCost(countryRates[formData.shippingType]);
+          const cost = countryRates[formData.shippingType];
+          setShippingCost(cost);
+          dispatch(setShippingField({ field: 'country', value: formData.country }));
+          dispatch(setShippingField({ field: 'shippingType', value: formData.shippingType }));
         } else {
-        setShippingCost(0);
+          setShippingCost(0);
         }
-    }, [formData.country, formData.shippingType]);
-    
+    }, [formData.country, formData.shippingType, dispatch]);
+
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
+        dispatch(setShippingField({ field: name, value }));
     };
-    
+
     return (
         <ThemeProvider theme={theme}>
             <Paper elevation={3} sx={{ m:1, padding: 3 }}>
@@ -112,7 +111,7 @@ const Cart2 = () => {
                         value={formData.country}
                         onChange={handleChange}
                         >
-                        {Object.keys(shippingRates).map((country) => (
+                        {Object.keys(SHIPPING_RATES).map((country) => (
                             <MenuItem key={country} value={country}>
                             {country}
                             </MenuItem>

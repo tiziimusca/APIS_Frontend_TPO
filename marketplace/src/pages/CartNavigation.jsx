@@ -26,7 +26,7 @@ const CartNavigation = () => {
     const handleBack = () => setActiveStep((prev) => prev - 1);
    
     const handleBuy = async () => {
-        navigate("/checkout");
+        navigate('/checkout'); // corregido: ruta existente definida en routes/index.jsx
     };
  
     const steps=[

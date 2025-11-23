@@ -11,6 +11,8 @@ import recordReducer from './RecordSlice.js';
 import purchaseReducer from './purchaseSlice.js';
 import publicationsReducer from './publicationsSlice.js';
 import filtersReducer from './filtersSlice.js';
+import cartReducer from './cartSlice.js';
+import checkoutReducer from './checkoutSlice.js';
 
 export const store = configureStore({
   reducer: {
@@ -26,5 +28,7 @@ export const store = configureStore({
     purchase: purchaseReducer,
     publications: publicationsReducer,
     filters: filtersReducer,
+    cart: cartReducer,
+    checkout: checkoutReducer,
   },
 });
