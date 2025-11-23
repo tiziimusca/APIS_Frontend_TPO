@@ -412,28 +412,6 @@ export default function PublicationDetail() {
       </Box>
     );
 
-  const handleFav = async () => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-    const { userId } = jwtDecode(token);
-
-    if (fav) {
-      await deleteFavourite(favorito.favouriteId);
-      setFavorito(null);
-    } else {
-      const favouriteData = {
-        publicationId: pub.publicationId,
-        userId: userId,
-      };
-
-      const nuevoFav = await createFavourite(favouriteData);
-      setFavorito(nuevoFav);
-      setFav(true);
-    }
-
-    setFav(!fav);
-  };
-
   const handleDeleteComment = async (id) => {
     try {
       await dispatch(removeCommentThunk(id)).unwrap();
