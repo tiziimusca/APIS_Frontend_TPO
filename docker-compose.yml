@@ -12,3 +12,9 @@ services:
       - ./marketplace:/workspaces/frontend/marketplace:cached
     environment:
       - NODE_ENV=development
+    networks:
+      - apis_red
+
+networks:
+  apis_red:
+  

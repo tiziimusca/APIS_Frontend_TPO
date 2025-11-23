@@ -41,6 +41,8 @@ import {
 } from "../services/favouriteService";
 import { jwtDecode } from "jwt-decode";
 import { getInventoryByUserAndProduct } from "../services/inventoryService";
+import { useDispatch, useSelector } from 'react-redux';
+import { addToCart, selectQuantityInCart } from '../redux/cartSlice.js';
 
 export default function PublicationDetail() {
   const { id } = useParams();
@@ -66,6 +68,8 @@ export default function PublicationDetail() {
   const [purchaseError, setPurchaseError] = useState("");
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const currentUserAvatar = user?.image || null;
+
+  const dispatch = useDispatch();
 
   const { hasDiscount, finalPrice, percentDiscount, safePrice } = useMemo(() => {
     const p = typeof pub?.price === 'number' && !Number.isNaN(pub?.price) ? pub.price : Number(pub?.price) || 0;
@@ -253,6 +257,17 @@ export default function PublicationDetail() {
     }
   };
 
+  const quantityAlreadyInCart = useSelector(state => {
+    if (!product || !Array.isArray(product) || product.length === 0 || !pub) return 0;
+    return selectQuantityInCart(state, product[0].productId, pub.publicationId);
+  });
+  const effectiveStock = useMemo(() => {
+    if (!product || !pub) return 0;
+    const invStock = Number(inventory?.stock ?? 0);
+    const remaining = Math.max(0, invStock - Number(quantityAlreadyInCart));
+    return remaining;
+  }, [inventory?.stock, quantityAlreadyInCart, product, pub]);
+
   if (!pub || !product || product.length === 0)
     return (
       <Box display="flex" justifyContent="center" mt={10}>
@@ -309,7 +324,8 @@ export default function PublicationDetail() {
   };
 
   const handleAddToCart = () => {
-    const stockDisponible = Number(inventory?.stock ?? 0);
+    if (!product || product.length === 0 || !pub) return; // seguridad adicional
+    const stockDisponible = Number(effectiveStock);
 
     if (stockDisponible <= 0) {
       setPurchaseError("No hay stock disponible para este producto.");
@@ -326,13 +342,21 @@ export default function PublicationDetail() {
       return;
     }
 
-    // simula actualización de stock localmente
-    setInventory((prev) => {
-      if (!prev) return prev;
-      const prevStock = Number(prev.stock ?? 0);
-      const newStock = Math.max(0, prevStock - Number(purchaseQuantity));
-      return { ...prev, stock: newStock };
-    });
+    // Dispatch al carrito
+    dispatch(addToCart({
+      productId: product[0].productId,
+      publicationId: pub.publicationId,
+      name: pub.productName,
+      price: Number(pub.price) || 0,
+      discount: Number(pub.discount) || 0,
+      image: product[0].imageUrls?.[0] || null,
+      authorName: product[0].authorName || author?.name || '',
+      quantity: purchaseQuantity,
+      stockAvailable: Number(inventory?.stock ?? 0),
+    }));
+
+    // IMPORTANTE: no modificamos inventory.stock localmente para no descontar dos veces.
+    // El stock restante mostrado = inventory.stock original - cantidad ya en el carrito.
 
     handlePurchaseModalClose();
     setShowSuccessMessage(true);
@@ -466,7 +490,7 @@ export default function PublicationDetail() {
 
               <Typography variant="subtitle1" mt={2}>Stock</Typography>
               <Typography color="text.secondary">
-                {inventory && inventory.stock != null ? Number(inventory.stock) : 'No disponible'}
+                {inventory && inventory.stock != null ? Number(effectiveStock) : 'No disponible'}
               </Typography>
               {isLoggedIn && userRole !== 'CRITIC' &&(
                 <Button
@@ -581,11 +605,11 @@ export default function PublicationDetail() {
                 setPurchaseError("");
               }}
               error={!!purchaseError}
-              helperText={purchaseError}
+              helperText={purchaseError || `Disponible: ${effectiveStock}`}
               InputProps={{
                 inputProps: {
                   min: 1,
-                  max: inventory ? Number(inventory.stock ?? 0) : 1,
+                  max: effectiveStock,
                 }
               }}
             />
@@ -597,8 +621,7 @@ export default function PublicationDetail() {
             onClick={handleAddToCart}
             variant="contained"
             color="primary"
-            // deshabilitar si no hay inventory o stock <= 0
-            disabled={!inventory || Number(inventory.stock ?? 0) <= 0}
+            disabled={effectiveStock <= 0}
           >
             Agregar al Carrito
           </Button>

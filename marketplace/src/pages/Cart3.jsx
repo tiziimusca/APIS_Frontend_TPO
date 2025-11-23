@@ -12,17 +12,23 @@ import {
 } from '@mui/material';
 import {ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
+import { useDispatch, useSelector } from 'react-redux';
+import { setPaymentField, selectPayment } from '../redux/checkoutSlice.js';
 
 const Cart3 = () => {
+  const dispatch = useDispatch();
+  const paymentStore = useSelector(selectPayment);
   const [paymentData, setPaymentData] = useState({
-    cardNumber: '',
-    cardHolder: '',
-    expiryDate: '',
-    cvv: ''
+    cardNumber: paymentStore.cardNumber,
+    cardHolder: paymentStore.cardHolder,
+    expiryDate: paymentStore.expiryDate,
+    cvv: paymentStore.cvv
   });
  
   const handleChange = (e) => {
-    setPaymentData({ ...paymentData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setPaymentData(prev => ({ ...prev, [name]: value }));
+    dispatch(setPaymentField({ field: name, value }));
   };
  
   return (

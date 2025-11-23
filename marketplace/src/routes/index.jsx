@@ -1,8 +1,8 @@
 import { Routes, Route } from "react-router-dom";
-import MainLayout from "../layout/Mainlayout";
+import MainLayout from "../layout/MainLayout";
 
 import { Login } from "../pages/Login";
-import HomePage from "../pages/Homepage";
+import HomePage from "../pages/HomePage";
 import Suport from "../pages/Suport";
 import Gallery from "../pages/Gallery";
 import ProductDetail from "../pages/ProductDetail";
