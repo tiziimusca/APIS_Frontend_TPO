@@ -18,7 +18,9 @@ const cartSlice = createSlice({
       if (!productId || !publicationId) return;
       const idx = findIndex(state, productId, publicationId);
       if (idx === -1) {
-        const finalPrice = discount > 0 && price > 0 && discount < price ? price - discount : price;
+        // discount es porcentaje (ej: 10 = 10%)
+        const discountAmount = (discount >= 1 && price > 0) ? (price * discount / 100) : 0;
+        const finalPrice = price - discountAmount;
         const safeStock = Number(stockAvailable ?? 0);
         const safeQty = Math.min(Number(quantity), safeStock);
         if (safeQty <= 0) return;

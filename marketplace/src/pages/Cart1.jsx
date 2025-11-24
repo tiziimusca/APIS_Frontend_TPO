@@ -53,9 +53,16 @@ const Cart1 = () => {
                     <Box display="flex" flexDirection="column" gap={0.5}>
                       <Typography variant="body2">Artista: {item.authorName || 'Desconocido'}</Typography>
                       <Box display="flex" alignItems="center" gap={1} flexWrap="wrap">
-                        <Typography variant="body2">Precio: {currency.format(item.finalPrice)}</Typography>
-                        {item.discount > 0 && item.discount < item.price && (
-                          <Chip size="small" color="secondary" label={`-${currency.format(item.discount)} (${Math.round((item.discount / item.price)*100)}% OFF)`} />
+                        <Typography variant="body2">
+                          Precio: {currency.format(item.finalPrice)}
+                          {item.discount >= 1 && (
+                            <Typography component="span" variant="body2" sx={{ textDecoration: 'line-through', color: 'text.secondary', ml: 1 }}>
+                              {currency.format(item.price)}
+                            </Typography>
+                          )}
+                        </Typography>
+                        {item.discount >= 1 && (
+                          <Chip size="small" color="secondary" label={`${Math.round(item.discount)}% OFF`} />
                         )}
                         <Typography variant="body2">Cantidad: {item.quantity}</Typography>
                         <Typography variant="body2" fontWeight={600}>Total: {currency.format(item.finalPrice * item.quantity)}</Typography>
