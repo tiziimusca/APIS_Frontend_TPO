@@ -1,6 +1,5 @@
 // filepath: /home/marceci/uade/apis/APIS_Frontend/marketplace/src/redux/checkoutSlice.js
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { jwtDecode } from 'jwt-decode';
 import { createPurchase } from '../services/purchaseService';
 import { createPurchaseDetail } from '../services/purchaseDetailService';
 import { clearCart, selectCartItems, selectCartTotal } from './cartSlice';
@@ -63,16 +62,8 @@ export const performCheckout = createAsyncThunk(
     const total = subtotal + shippingCost; // total double
 
     // userId -> buyerId
-    const token = localStorage.getItem('token');
-    if (!token) return rejectWithValue('Usuario no autenticado');
-    let buyerId = null;
-    try {
-      const decoded = jwtDecode(token);
-      buyerId = decoded.userId || decoded.id || decoded.sub;
-    } catch {
-      return rejectWithValue('Token inválido');
-    }
-    if (!buyerId) return rejectWithValue('buyerId no encontrado en token');
+    const buyerId = state.auth?.user?.userId;
+    if (!buyerId) return rejectWithValue('Usuario no autenticado');
 
     // Formatear mailingAddress combinando campos
     const mailingAddressParts = [shipping.address, shipping.city, shipping.state, shipping.country, shipping.zip].filter(Boolean);

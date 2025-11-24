@@ -32,7 +32,11 @@ export const loginUser = createAsyncThunk(
           decoded = {};
         }
       }
-      return { ...res, email, role: decoded.role || null, userId: decoded.sub || null };
+      // Determinar userId numérico (userId | id). Evitar usar 'sub' si es email.
+      const rawId = decoded.userId ?? decoded.id;
+      const numericId = rawId != null && !Number.isNaN(Number(rawId)) ? Number(rawId) : null;
+      const userEmail = decoded.email || email; // mantener email independiente
+      return { ...res, email: userEmail, role: decoded.role || null, userId: numericId };
     } catch (err) {
       const msg = err?.response?.data?.message || err?.message || 'Error al iniciar sesión';
       return rejectWithValue(msg);
@@ -61,7 +65,6 @@ const authSlice = createSlice({
       state.loginError = null;
     },
     logout: (state) => {
-      try { localStorage.removeItem('token'); } catch {}
       state.user = null;
       state.loginStatus = 'idle';
     },

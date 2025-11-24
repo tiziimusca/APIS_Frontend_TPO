@@ -147,9 +147,8 @@ const Profile = () => {
   const [photoPreview, setPhotoPreview] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [photoSaving, setPhotoSaving] = useState(false);
-  const token = localStorage.getItem('token');
-  const decoded = token ? jwtDecode(token) : {};
-  const sessionUserId = decoded.userId;
+  const authUser = useSelector(state => state.auth.user);
+  const sessionUserId = authUser?.userId;
   
   useEffect(() => {
     const targetUserId = id || sessionUserId;

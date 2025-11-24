@@ -32,7 +32,7 @@ import { createComment as createCommentThunk, removeComment as removeCommentThun
 import { searchProducts, selectProductByName, selectProductByNameIsFresh } from "../redux/productsSlice";
 import { fetchInventoryByUserId } from "../redux/inventorySlice";
 import { addFavorite, removeFavorite, fetchFavorites } from "../redux/favoritesSlice";
-import { jwtDecode } from "jwt-decode";
+/* jwtDecode removido: uso de Redux para datos de usuario */
 import { getInventoryByUserAndProduct } from "../services/inventoryService";
 import { useDispatch, useSelector } from 'react-redux';
 import { addToCart, selectQuantityInCart } from '../redux/cartSlice.js';
@@ -96,20 +96,13 @@ export default function PublicationDetail() {
 
   const currency = useMemo(() => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }), []);
 
-  // Decodificar token una vez
+  // Sin localStorage: sincronizar con Redux user
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) { setIsLoggedIn(false); return; }
-    try {
-      const decoded = jwtDecode(token);
-      setUserId(decoded.userId);
-      setUserName(decoded.sub);
-      setUserRole(decoded.role);
-      setIsLoggedIn(true);
-    } catch {
-      setIsLoggedIn(false);
-    }
-  }, []);
+    setUserId(user?.userId || null);
+    setUserName(user?.email || '');
+    setUserRole(user?.role || '');
+    setIsLoggedIn(!!user?.access_token);
+  }, [user]);
 
   // Cargar publicación (usa cache freshness)
   useEffect(() => {
@@ -376,11 +369,8 @@ export default function PublicationDetail() {
 
   const addComment = async () => {
     if (!nuevo.trim()) return;
-    const token = localStorage.getItem("token");
-    if (!token) return;
-
-    const decoded = jwtDecode(token);
-    const uid = decoded.userId ?? decoded.sub ?? decoded.id;
+    const uid = user?.userId;
+    if (!uid) return;
     const currentDate = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
 
     const commentData = {
@@ -428,9 +418,8 @@ export default function PublicationDetail() {
   
   // Favoritos: usar thunks
   const handleFav = async () => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-    const { userId: uid } = jwtDecode(token);
+    const uid = user?.userId;
+    if (!uid) return;
     try {
       if (favorito) {
         // Optimistic update: eliminar inmediatamente del estado local

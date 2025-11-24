@@ -63,13 +63,10 @@ export default function Inventory() {
 
   const [formData, setFormData] = useState({ productId: "", stock: 1 });
 
+  const authUser = useSelector(state => state.auth.user);
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-
-    const decoded = jwtDecode(token);
-    setUserId(decoded.userId);
-  }, []);
+    setUserId(authUser?.userId || null);
+  }, [authUser]);
 
   useEffect(() => {
     if (!userId) return;

@@ -1,23 +1,17 @@
 // RecordSlice.js
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { getPurchaseDetailsByUserId } from "../services/purchaseDetailService";
-import { jwtDecode } from "jwt-decode";
 
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutos
 
 export const fetchRecords = createAsyncThunk(
   "record/fetchRecords",
-  async (_, thunkAPI) => {
+  async (_, { getState, rejectWithValue }) => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return [];
-
-      const decoded = jwtDecode(token);
-      const userId = decoded.userId;
-
+      const userId = getState()?.auth?.user?.userId;
+      if (!userId) return [];
       const response = await getPurchaseDetailsByUserId(userId);
       const details = response.content || [];
-
       return details.map((detail) => ({
         id: detail.purchaseDetailId,
         productName: detail.productName,
@@ -29,7 +23,7 @@ export const fetchRecords = createAsyncThunk(
         amount: detail.amount,
       }));
     } catch (error) {
-      return thunkAPI.rejectWithValue(error.message);
+      return rejectWithValue(error.message);
     }
   }
 );

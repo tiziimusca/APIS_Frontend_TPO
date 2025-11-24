@@ -19,7 +19,6 @@ import { Add, Edit, Delete } from "@mui/icons-material";
 import CloseIcon from "@mui/icons-material/Close";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
-import { jwtDecode } from "jwt-decode";
 import { fetchProductsByOwner } from "../redux/productsSlice";
 import { fetchPublicationsByOwner, createPublication, updatePublication, deletePublication, selectOwnerPublicationEntry } from "../redux/publicationsSlice";
 import { useDispatch, useSelector } from "react-redux";
@@ -39,9 +38,8 @@ const MyPublications = () => {
   // leer user id y datos desde redux store
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const token = localStorage.getItem("token");
-  const decoded = token ? jwtDecode(token) : {};
-  const uid = decoded?.userId;
+  const authUser = useSelector(state => state.auth.user);
+  const uid = authUser?.userId;
   const productsByOwner = useSelector(state => state.products.byOwner?.[uid]?.items ?? []);
   const pubEntry = useSelector(state => selectOwnerPublicationEntry(state, uid));
   const pubsByOwner = pubEntry.items || [];

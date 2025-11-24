@@ -1,42 +1,20 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import { jwtDecode } from 'jwt-decode';
-import { authenticate, register as registerUser } from '../services/authService';
-import { logout as logoutAction } from '../redux/authSlice';
+import { useDispatch, useSelector } from 'react-redux';
+import { register as registerUser } from '../services/authService';
+import { logout as logoutAction, loginUser } from '../redux/authSlice';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
   const dispatch = useDispatch();
-
-  useEffect(() => {
-    // verifica si hay un token guardado
-    const token = localStorage.getItem('token');
-    if (token) {
-      let decoded = {};
-      try { decoded = jwtDecode(token) || {}; } catch {}
-      setUser({ access_token: token, role: decoded.role || null, userId: decoded.sub || null });
-    }
-    setLoading(false);
-  }, []);
+  const user = useSelector(state => state.auth.user);
+  const loading = false;
 
   const login = async (email, password) => {
-    try {
-      const data = await authenticate({ email, password });
-      let decoded = {};
-      if (data?.access_token) {
-        try { decoded = jwtDecode(data.access_token) || {}; } catch {}
-      }
-      const enriched = { ...data, email, role: decoded.role || null, userId: decoded.sub || null };
-      setUser(enriched);
-      return enriched;
-    } catch (error) {
-      throw error;
-    }
+    const result = await dispatch(loginUser({ email, password })).unwrap();
+    return result;
   };
 
   const register = async (userData) => {
@@ -49,15 +27,11 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
-    setUser(null);
     dispatch(logoutAction());
     navigate('/');
   };
 
-  const updateUser = (userData) => {
-    setUser(prev => ({ ...prev, ...userData }));
-  };
+  const updateUser = () => { /* compatibilidad; actualización gestionada por redux */ };
 
   const value = {
     user,

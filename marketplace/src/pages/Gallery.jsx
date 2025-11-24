@@ -71,9 +71,8 @@ const Gallery = () => {
   const [imageFiles, setImageFiles] = useState([]);
   const [imagePreviews, setImagePreviews] = useState([]);
 
-  const token = localStorage.getItem('token');
-  const decoded = token ? jwtDecode(token) : {};
-  const userRole = decoded.role;
+  const authUser = useSelector(state => state.auth.user);
+  const userRole = authUser?.role;
   const isAdmin = userRole === 'ADMIN';
   const isCritic = userRole === 'CRITIC';
   const canCreate = isAdmin || isCritic;

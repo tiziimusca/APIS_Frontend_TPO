@@ -162,9 +162,8 @@ const AuthorProfile = () => {
   const { items: authors, nationalities, status, error, saving, savingError, deleting } = useSelector((state) => state.authors);
   const areFresh = useSelector(selectAuthorsAreFresh);
 
-  const token = localStorage.getItem('token');
-  const decoded = token ? jwtDecode(token) : {};
-  const userRole = decoded.role;
+  const authUser = useSelector(state => state.auth.user);
+  const userRole = authUser?.role;
   const isAdmin = userRole === 'ADMIN';
   const isCritic = userRole === 'CRITIC';
 

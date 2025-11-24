@@ -1,17 +1,14 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { getFavouritesByUserId, deleteFavourite, createFavourite } from '../services/favouriteService';
-import { jwtDecode } from 'jwt-decode';
 
 // Thunk para obtener favoritos
 export const fetchFavorites = createAsyncThunk(
   'favorites/fetchAll',
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) return [];
-      const decoded = jwtDecode(token);
-      if (!decoded?.userId) return [];
-      const data = await getFavouritesByUserId(decoded.userId);
+      const userId = getState()?.auth?.user?.userId;
+      if (!userId) return [];
+      const data = await getFavouritesByUserId(userId);
       const items = Array.isArray(data) ? data : data?.content || [];
       return items;
     } catch (err) {

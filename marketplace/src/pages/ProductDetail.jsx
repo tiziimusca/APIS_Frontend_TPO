@@ -63,9 +63,8 @@ const ProductDetail = () => {
   const [selectedAuthor, setSelectedAuthor] = useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const token = localStorage.getItem('token');
-  const decoded = token ? jwtDecode(token) : {};
-  const userRole = decoded.role;
+  const authUser = useSelector(state => state.auth.user);
+  const userRole = authUser?.role;
   const isAdmin = userRole === 'ADMIN';
   const isCritic = userRole === 'CRITIC';
 

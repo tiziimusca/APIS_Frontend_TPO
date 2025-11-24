@@ -73,12 +73,8 @@ export const getInventoriesByStockDesc = () => {
 };
 
 export const getInventoryByUserAndProduct = (userId, productId) => {
-  const token = localStorage.getItem("token");
-
   return api
-    .get(`/inventory/user/${userId}/product/${productId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    .get(`/inventory/user/${userId}/product/${productId}`)
     .then((res) => res.data)
     .catch((err) => {
       console.error(
