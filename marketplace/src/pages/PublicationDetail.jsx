@@ -391,9 +391,12 @@ export default function PublicationDetail() {
   };
 
   const quantityAlreadyInCart = useSelector(state => {
-    if (!product || !Array.isArray(product) || product.length === 0 || !pub) return 0;
-    return selectQuantityInCart(state, product[0].productId, pub.publicationId);
+    if (!product || !pub) return 0;
+    const pid = product.productId || product.id;
+    if (!pid) return 0;
+    return selectQuantityInCart(state, pid, pub.publicationId);
   });
+
   const effectiveStock = useMemo(() => {
     if (!product || !pub) return 0;
     const invStock = Number(inventory?.stock ?? 0);
@@ -401,7 +404,7 @@ export default function PublicationDetail() {
     return remaining;
   }, [inventory?.stock, quantityAlreadyInCart, product, pub]);
 
-  if (!pub || !product || product.length === 0)
+  if (!pub || !product)
     return (
       <Box display="flex" justifyContent="center" mt={10}>
         <CircularProgress />
@@ -478,7 +481,7 @@ export default function PublicationDetail() {
   };
 
   const handleAddToCart = () => {
-    if (!product || product.length === 0 || !pub) return; // seguridad adicional
+    if (!product || !pub) return; // seguridad adicional
     const stockDisponible = Number(effectiveStock);
 
     if (stockDisponible <= 0) {
@@ -496,21 +499,19 @@ export default function PublicationDetail() {
       return;
     }
 
-    // Dispatch al carrito
+    const pid = product.productId || product.id;
     dispatch(addToCart({
-      productId: product[0].productId,
+      productId: pid,
       publicationId: pub.publicationId,
       name: pub.productName,
       price: Number(pub.price) || 0,
       discount: Number(pub.discount) || 0,
-      image: product[0].imageUrls?.[0] || null,
-      authorName: product[0].authorName || author?.name || '',
+      image: product.imageUrls?.[0] || pub.productPicture || null,
+      authorName: product.authorName || author?.name || '',
       quantity: purchaseQuantity,
       stockAvailable: Number(inventory?.stock ?? 0),
+      inventoryId: inventory?.inventoryId || inventory?.id || null,
     }));
-
-    // IMPORTANTE: no modificamos inventory.stock localmente para no descontar dos veces.
-    // El stock restante mostrado = inventory.stock original - cantidad ya en el carrito.
 
     handlePurchaseModalClose();
     setShowSuccessMessage(true);
