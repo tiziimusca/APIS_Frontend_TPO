@@ -1,6 +1,9 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { jwtDecode } from 'jwt-decode';
 import { authenticate, register as registerUser } from '../services/authService';
+import { logout as logoutAction } from '../redux/authSlice';
 
 const AuthContext = createContext(null);
 
@@ -8,12 +11,15 @@ export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
 
   useEffect(() => {
     // verifica si hay un token guardado
     const token = localStorage.getItem('token');
     if (token) {
-      setUser({ access_token: token });
+      let decoded = {};
+      try { decoded = jwtDecode(token) || {}; } catch {}
+      setUser({ access_token: token, role: decoded.role || null, userId: decoded.sub || null });
     }
     setLoading(false);
   }, []);
@@ -21,8 +27,13 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       const data = await authenticate({ email, password });
-      setUser({ ...data, email });
-      return data;
+      let decoded = {};
+      if (data?.access_token) {
+        try { decoded = jwtDecode(data.access_token) || {}; } catch {}
+      }
+      const enriched = { ...data, email, role: decoded.role || null, userId: decoded.sub || null };
+      setUser(enriched);
+      return enriched;
     } catch (error) {
       throw error;
     }
@@ -40,6 +51,7 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     localStorage.removeItem('token');
     setUser(null);
+    dispatch(logoutAction());
     navigate('/');
   };
 

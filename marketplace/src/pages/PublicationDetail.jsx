@@ -249,9 +249,14 @@ export default function PublicationDetail() {
     setAuthor(null);
   }, [pub?.authorId, pub?.authorName, product?.authorId, product?.authorName, authorsState.items, authorsState.byId]);
 
-  // Cargar inventario cuando producto disponible (con cache de 5 min)
+  // Cargar inventario cuando producto disponible (con cache de 5 min) - omitir para críticos
   useEffect(() => {
     if (!product || !userId) return;
+    if (userRole === 'CRITIC') { 
+      // No se carga inventario para críticos; mostrar null sin romper.
+      setInventory(null);
+      return; 
+    }
     const loadInventory = async () => {
       const pid = product.productId || product.id;
       
@@ -681,10 +686,14 @@ export default function PublicationDetail() {
                 )}
               </Box>
 
-              <Typography variant="subtitle1" mt={2}>Stock</Typography>
-              <Typography color="text.secondary">
-                {inventory && inventory.stock != null ? Number(effectiveStock) : 'No disponible'}
-              </Typography>
+              {userRole !== 'CRITIC' && (
+                <>
+                  <Typography variant="subtitle1" mt={2}>Stock</Typography>
+                  <Typography color="text.secondary">
+                    {inventory && inventory.stock != null ? Number(effectiveStock) : 'No disponible'}
+                  </Typography>
+                </>
+              )}
               {isLoggedIn && userRole !== 'CRITIC' &&(
                 <Button
                 onClick={handlePurchaseModalOpen}

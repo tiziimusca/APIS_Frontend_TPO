@@ -18,11 +18,16 @@ const FavoritesGallery = () => {
   const [itemsPerPage] = useState(3);
 
   useEffect(() => {
-    // Solo fetch si no hay datos frescos (caché de 5 minutos)
-    if (!areFresh || favorites.length === 0) {
+    // Evitar dispatch duplicados: si ya está en progreso no re-disparamos.
+    if (status === 'pending') return;
+
+    // Solo fetch si los datos no están frescos
+    if (!areFresh) {
       dispatch(fetchFavorites());
     }
-  }, [dispatch, areFresh, favorites.length]);
+    // notar: no incluimos favorites.length en las dependencias para evitar
+    // re-ejecuciones cuando la lista cambia tras el fetch
+  }, [dispatch, areFresh, status]);
 
   const pageSize = itemsPerPage;
   const totalPages = Math.max(1, Math.ceil(favorites.length / pageSize));

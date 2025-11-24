@@ -32,16 +32,22 @@ export const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    dispatch(loginUser({ email: form.email, password: form.password }));
+    try {
+      const result = await dispatch(loginUser({ email: form.email, password: form.password })).unwrap();
+      // Sincronizar AuthContext inmediatamente
+      updateUser(result);
+      // Redirección según rol
+      if (result.role === 'ADMIN') {
+        navigate('/dashboard', { replace: true });
+      } else {
+        navigate('/marketplace', { replace: true });
+      }
+    } catch (err) {
+      setError(err || 'Error en inicio de sesión');
+    }
   };
 
-  useEffect(() => {
-    if (loginStatus === "succeeded" && user) {
-      // Mantener AuthContext sincronizado con Redux
-      updateUser(user);
-      navigate("/marketplace");
-    }
-  }, [loginStatus, user, updateUser, navigate]);
+    // Ya no necesitamos el efecto para sincronizar tras éxito; se hace en handleSubmit.
 
   useEffect(() => {
     // Limpiar estado de login al desmontar

@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { register as registerAPI, authenticate } from '../services/authService';
+import { jwtDecode } from 'jwt-decode';
 
 // Thunk de registro
 export const registerUser = createAsyncThunk(
@@ -21,7 +22,17 @@ export const loginUser = createAsyncThunk(
   async ({ email, password }, { rejectWithValue }) => {
     try {
       const res = await authenticate({ email, password });
-      return { ...res, email };
+      // Decodificar token para obtener role y userId (sub)
+      let decoded = {};
+      if (res?.access_token) {
+        try {
+          decoded = jwtDecode(res.access_token) || {};
+        } catch (e) {
+          // Silenciar error de decodificación
+          decoded = {};
+        }
+      }
+      return { ...res, email, role: decoded.role || null, userId: decoded.sub || null };
     } catch (err) {
       const msg = err?.response?.data?.message || err?.message || 'Error al iniciar sesión';
       return rejectWithValue(msg);

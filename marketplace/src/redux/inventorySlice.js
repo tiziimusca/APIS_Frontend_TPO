@@ -11,7 +11,8 @@ export const fetchInventoryByUserId = createAsyncThunk(
       return { userId, items: res?.content || res || [] };
     } catch (err) {
       const status = err?.response?.status;
-      if (status === 404) return { userId, items: [] };
+      // Tratar 404 y 403 como "sin inventario" silencioso para evitar romper la UI (por roles como CRITIC)
+      if (status === 404 || status === 403) return { userId, items: [] };
 
       const msg = err?.response?.data?.message || err?.message || 'No se pudo cargar el inventario';
       return rejectWithValue(msg);
