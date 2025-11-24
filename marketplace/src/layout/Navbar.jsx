@@ -1,15 +1,17 @@
 import React, { useState } from "react"
 import { Link as RouterLink } from "react-router-dom"
 import { useAuth } from "../contexts/AuthContext"
-import { useCart } from "../contexts/CartContext"
 import { AppBar, Toolbar, Typography, Button, Badge, Box, Container, Menu, MenuItem } from "@mui/material"
 import { ShoppingCart as ShoppingCartIcon, Person as PersonIcon } from "@mui/icons-material"
 import { jwtDecode } from "jwt-decode"
+import { useSelector } from "react-redux"
+import { selectCartItems } from "../redux/cartSlice"
 import logo from "../assets/logo.webp"
 
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth()
-  const { cart } = useCart()
+  const cartItems = useSelector(selectCartItems)
+  const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0)
 
   const [anchorEl, setAnchorEl] = useState(null)
   const open = Boolean(anchorEl)
@@ -139,7 +141,7 @@ export default function Navbar() {
                     color="inherit"
                     sx={{ minWidth: 0, p: 1 }}
                   >
-                    <Badge badgeContent={cart?.itemCount || 0} color="primary">
+                    <Badge badgeContent={cartCount} color="primary">
                       <ShoppingCartIcon />
                     </Badge>
                   </Button>

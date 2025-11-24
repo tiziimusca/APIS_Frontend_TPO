@@ -1,15 +1,12 @@
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
-import { CartProvider } from "./contexts/CartContext";
 import AppRoutes from "./routes/index";
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <CartProvider>
-          <AppRoutes />
-        </CartProvider>
+        <AppRoutes />
       </AuthProvider>
     </BrowserRouter>
   );

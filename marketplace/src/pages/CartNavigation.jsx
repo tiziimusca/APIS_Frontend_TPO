@@ -3,16 +3,20 @@ import {
   TextField, Paper, InputAdornment, IconButton, Snackbar, Alert
 } from "@mui/material";
 import React,{ useState, useEffect } from "react";
+import { useSelector } from 'react-redux';
 import { useNavigate } from "react-router-dom";
 import Cart1 from "./Cart1";
 import Cart2 from "./Cart2";
 import Cart3 from "./Cart3";
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
+import { selectCartItems } from "../redux/cartSlice";
 
 const CartNavigation = () => {
     const [activeStep, setActiveStep] = useState(0);
     const navigate = useNavigate();
+    const cartItems = useSelector(selectCartItems);
+    const hasItems = Array.isArray(cartItems) && cartItems.length > 0;
  
     const [showError, setShowError] = useState(false);
  
@@ -100,17 +104,24 @@ const CartNavigation = () => {
                                         >
                                         Atras
                                     </Button>
-                                    <Button
-                                        variant="contained"
-                                        onClick={index === steps.length - 1 ? handleBuy : handleNext}
-                                        sx={{ mr: 1 }}
-                                        disabled={!isStepValid(index)}
-                                    >
-                                        {index === steps.length - 1 ? "Completar el pago" : "Siguiente"}
-                                    </Button>
+                                    {index !== steps.length - 1 && (
+                                        <Button
+                                            variant="contained"
+                                            onClick={handleNext}
+                                            sx={{ mr: 1 }}
+                                            disabled={!isStepValid(index) || !hasItems}
+                                        >
+                                            {"Siguiente"}
+                                        </Button>
+                                    )}
                                     {index === steps.length - 1 && !isStepValid(index) && (
                                         <Typography variant="body2" color="error" sx={{ mt: 1 }}>
                                         Por favor, completa todos los pasos.
+                                        </Typography>
+                                    )}
+                                    {!hasItems && (
+                                        <Typography variant="body2" color="error" sx={{ mt: 1 }}>
+                                            Agrega productos al carrito para continuar.
                                         </Typography>
                                     )}
                                     </div>

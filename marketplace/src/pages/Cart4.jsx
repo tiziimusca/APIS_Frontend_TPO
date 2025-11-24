@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Container,
   Typography,
@@ -16,19 +16,33 @@ import { useNavigate } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../themes/theme';
 import { useDispatch, useSelector } from 'react-redux';
-import { performCheckout, selectOrder } from '../redux/checkoutSlice.js';
+import { performCheckout, selectOrder, resetOrderStatus } from '../redux/checkoutSlice.js';
 
 const Cart4 = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const order = useSelector(selectOrder);
 
+  const checkoutTriggeredRef = useRef(false);
   useEffect(() => {
-    // Si aún no se realizó el checkout, intentarlo ahora.
-    if (order.status === 'idle') {
+    if (order.status === 'processing') {
+      checkoutTriggeredRef.current = true;
+    } else if (order.status === 'failed') {
+      checkoutTriggeredRef.current = false;
+    }
+  }, [order.status]);
+
+  const handleConfirmPurchase = () => {
+    if (order.status === 'idle' && !checkoutTriggeredRef.current) {
+      checkoutTriggeredRef.current = true;
       dispatch(performCheckout());
     }
-  }, [order.status, dispatch]);
+  };
+
+  const handleRetry = () => {
+    dispatch(resetOrderStatus());
+    checkoutTriggeredRef.current = false;
+  };
 
   const handleClick = () => {
     navigate('/marketplace');
@@ -38,11 +52,13 @@ const Cart4 = () => {
 
   return (
     <ThemeProvider theme={theme}>
-      <Container maxWidth="sm">
+      <Container maxWidth="sm" sx={{ minHeight: '60vh', py: 4 }}>
         <Box sx={{ mt: 4 }}>
-          <Typography variant="h4" gutterBottom>
-            🎉 Gracias por tu compra!
-          </Typography>
+          {order.status === 'succeeded' && (
+            <Typography variant="h4" gutterBottom>
+              🎉 Gracias por tu compra!
+            </Typography>
+          )}
           {order.status === 'processing' && (
             <Alert severity="info" sx={{ mb: 2 }}>Procesando tu orden...</Alert>
           )}
@@ -90,9 +106,17 @@ const Cart4 = () => {
               </Paper>
             </>
           )}
-          <Box sx={{ mt: 4 }}>
-            <Button variant="contained" color="primary" fullWidth onClick={handleClick} disabled={order.status === 'processing'}>
-              Regresar a la pagina principal
+            <Box sx={{ mt: 25, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {order.status === 'idle' && (
+                <Alert severity="info">No hay una compra confirmada. Regresa al carrito para finalizar.</Alert>
+              )}
+            {order.status === 'failed' && (
+              <Button variant="contained" color="warning" fullWidth onClick={handleRetry}>
+                Reintentar
+              </Button>
+            )}
+            <Button variant="outlined" color="primary" fullWidth onClick={handleClick} disabled={order.status === 'processing'}>
+              Regresar a la página principal
             </Button>
           </Box>
         </Box>

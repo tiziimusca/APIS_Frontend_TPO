@@ -148,6 +148,12 @@ const checkoutSlice = createSlice({
     resetCheckout: (state) => {
       Object.assign(state, initialState);
     },
+    resetOrderStatus: (state) => {
+      state.order.status = 'idle';
+      state.order.error = null;
+      state.order.purchaseId = null;
+      state.order.items = [];
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -172,7 +178,7 @@ const checkoutSlice = createSlice({
   }
 });
 
-export const { setShippingField, setPaymentField, resetCheckout } = checkoutSlice.actions;
+export const { setShippingField, setPaymentField, resetCheckout, resetOrderStatus } = checkoutSlice.actions;
 
 export const selectShipping = state => state.checkout.shipping;
 export const selectPayment = state => state.checkout.payment;
