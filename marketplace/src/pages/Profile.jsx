@@ -326,7 +326,14 @@ const Profile = () => {
       email: formData.email.trim(),
       birthDate: formData.birthDate,
     };
-    dispatch(updateUserProfile({ userId: targetId, payload }));
+    try {
+      await dispatch(updateUserProfile({ userId: targetId, payload })).unwrap();
+      // Cerrar modal si se guardó correctamente
+      setEditOpen(false);
+    } catch (err) {
+      // El slice ya setea savingError; opcionalmente mostramos err si es string
+      if (typeof err === 'string') setFormError(err);
+    }
   };
   
   if (status === 'pending') return <Container><Typography>Cargando...</Typography></Container>;
