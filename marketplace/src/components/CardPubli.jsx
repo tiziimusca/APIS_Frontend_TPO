@@ -10,11 +10,12 @@ function CardPubli({ publicationId, productName, image, price = 0, artist, disco
 
   const { hasDiscount, finalPrice, percentDiscount, safePrice } = useMemo(() => {
     const p = typeof price === 'number' && !Number.isNaN(price) ? price : 0;
-    const d = typeof discount === 'number' && !Number.isNaN(discount) ? discount : 0;
-    let has = d > 0 && p > 0 && d < p;
-    let final = has ? Math.max(0, p - d) : p;
-    let percent = has ? Math.round((d / p) * 100) : 0;
-    return { hasDiscount: has, finalPrice: final, percentDiscount: percent, safePrice: p };
+    const percent = typeof discount === 'number' && !Number.isNaN(discount) ? discount : 0;
+    // discount ya es porcentaje (ej: 10 = 10%)
+    const has = percent >= 1 && p > 0;
+    const discountAmount = has ? (p * percent / 100) : 0;
+    const final = has ? Math.max(0, p - discountAmount) : p;
+    return { hasDiscount: has, finalPrice: final, percentDiscount: Math.round(percent), safePrice: p };
   }, [price, discount]);
 
   const currency = useMemo(() => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }), []);

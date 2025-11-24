@@ -87,11 +87,12 @@ export default function PublicationDetail() {
 
   const { hasDiscount, finalPrice, percentDiscount, safePrice } = useMemo(() => {
     const p = typeof pub?.price === 'number' && !Number.isNaN(pub?.price) ? pub.price : Number(pub?.price) || 0;
-    const d = typeof pub?.discount === 'number' && !Number.isNaN(pub?.discount) ? pub.discount : Number(pub?.discount) || 0;
-    const has = d > 0 && p > 0 && d < p;
-    const final = has ? Math.max(0, p - d) : p;
-    const percent = has ? Math.round((d / p) * 100) : 0;
-    return { hasDiscount: has, finalPrice: final, percentDiscount: percent, safePrice: p };
+    const percent = typeof pub?.discount === 'number' && !Number.isNaN(pub?.discount) ? pub.discount : Number(pub?.discount) || 0;
+    // discount ya es porcentaje (ej: 10 = 10%)
+    const has = percent >= 1 && p > 0;
+    const discountAmount = has ? (p * percent / 100) : 0;
+    const final = has ? Math.max(0, p - discountAmount) : p;
+    return { hasDiscount: has, finalPrice: final, percentDiscount: Math.round(percent), safePrice: p };
   }, [pub?.price, pub?.discount]);
 
   const currency = useMemo(() => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }), []);
