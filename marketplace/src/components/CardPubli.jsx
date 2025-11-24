@@ -11,7 +11,6 @@ function CardPubli({ publicationId, productName, image, price = 0, artist, disco
   const { hasDiscount, finalPrice, percentDiscount, safePrice } = useMemo(() => {
     const p = typeof price === 'number' && !Number.isNaN(price) ? price : 0;
     const percent = typeof discount === 'number' && !Number.isNaN(discount) ? discount : 0;
-    // discount ya es porcentaje (ej: 10 = 10%)
     const has = percent >= 1 && p > 0;
     const discountAmount = has ? (p * percent / 100) : 0;
     const final = has ? Math.max(0, p - discountAmount) : p;
@@ -54,7 +53,6 @@ function CardPubli({ publicationId, productName, image, price = 0, artist, disco
         }}
       >
         <Box sx={{ position: 'relative', width: '100%' }}>
-          {/* descuento */}
           {hasDiscount ? (
             <Chip
               label={`${percentDiscount}% OFF`}

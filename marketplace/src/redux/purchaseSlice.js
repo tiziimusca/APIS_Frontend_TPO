@@ -64,8 +64,7 @@ const purchaseSlice = createSlice({
 export const { clearError, setPage } = purchaseSlice.actions;
 
 export const selectPurchasesAreFresh = (state) => {
-    const CACHE_TIME = 5 * 60 * 1000; // 5 minutos
-    // `purchase` is the key used in the store (see redux/store.js).
+    const CACHE_TIME = 5 * 60 * 1000;
     const last = state?.purchase?.lastFetch;
     return last && (Date.now() - last) < CACHE_TIME;
 }

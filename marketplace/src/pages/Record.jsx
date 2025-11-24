@@ -18,7 +18,6 @@ export default function Record() {
   const recordsAreFresh = useSelector(selectRecordsAreFresh);
 
   useEffect(() => {
-    // Solo fetch si el cache no está fresco
     if (!recordsAreFresh && !loading) {
       dispatch(fetchRecords());
     }

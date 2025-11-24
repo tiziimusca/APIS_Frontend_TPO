@@ -52,17 +52,6 @@ export const Register = () => {
     if (newRole) setForm({ ...form, role: newRole.toUpperCase() });
   };
 
-  //const handleSubmit = (e) => {
-    //e.preventDefault();
-
-    //const payload = {
-    //  ...form,
-    //  birthDate: new Date(form.birthDate), 
-    //};
-
-   // console.log("Registro con:", payload);
-  //};
-
   const handleSubmit = async (e) => {
   e.preventDefault();
 
@@ -72,7 +61,6 @@ export const Register = () => {
     return;
   }
 
-  // Validar edad mayor o igual a 18 años
   if (form.birthDate) {
     const birth = new Date(form.birthDate)
     const today = new Date()

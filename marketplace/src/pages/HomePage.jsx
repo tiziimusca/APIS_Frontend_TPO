@@ -65,7 +65,6 @@ export default function HomePage() {
 useEffect(() => {
   const handler = setTimeout(() => {
     if (publicacionesStatus === 'pending') return;
-    // Solo fetch si no hay datos frescos en cache
     if (areFresh && publicaciones.length > 0) return;
 
     const payloadFilters = {

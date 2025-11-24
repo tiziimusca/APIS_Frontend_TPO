@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { jwtDecode } from 'jwt-decode';
 import {
   Container,
   Avatar,
@@ -139,7 +138,6 @@ const Profile = () => {
   const commentsState = useSelector((state) => state.comments);
   const [latestComment, setLatestComment] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
-  // Eliminado: const [saving, setSaving] = useState(false); (usamos reduxSaving)
   const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({ name: '', surname: '', email: '', birthDate: '' });
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -153,11 +151,9 @@ const Profile = () => {
   useEffect(() => {
     const targetUserId = id || sessionUserId;
     dispatch(fetchUserById(targetUserId));
-    // Inventory cache
     if (!selectInventoryIsFresh(inventoryState, targetUserId)) {
       dispatch(fetchInventoryByUserId(targetUserId));
     }
-    // Comments cache
     if (!selectCommentsAreFresh(commentsState, targetUserId)) {
       dispatch(fetchCommentsByUserId({ userId: targetUserId, page: 0, size: 20 }));
     }
@@ -165,12 +161,10 @@ const Profile = () => {
   
   const isOwnProfile = user && sessionUserId && String(user.id || user.userId) === String(sessionUserId);
 
-  // Get inventory/comments from Redux
   const targetUserId = id || sessionUserId;
   const inventory = inventoryState.byUser[targetUserId]?.items || [];
   const comments = commentsState.byUser[targetUserId]?.items || [];
   useEffect(() => {
-    // Sort and set latest comment
     if (comments && comments.length > 0) {
       const sorted = [...comments].sort((a,b) => new Date(b.commentDate || b.date || 0) - new Date(a.commentDate || a.date || 0));
       setLatestComment(sorted[0] || null);
@@ -212,7 +206,6 @@ const Profile = () => {
   const handlePhotoFileChange = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    // Validaciones: tipo y tamaño (max 3MB)
     const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
     if (!validTypes.includes(file.type)) {
       setPhotoError('Formato inválido. Usa JPG, PNG o WEBP.');
@@ -240,7 +233,6 @@ const Profile = () => {
     reader.readAsDataURL(file);
   });
 
-  // Comprime imagen para no exceder limiste
   const compressImage = (file, maxWidth = 400, quality = 0.8) => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -291,9 +283,8 @@ const Profile = () => {
       setPhotoSaving(true);
       const targetId = user.id || user.userId;
       const dataUrl = await compressImage(photoFile, 400, 0.8);
-      // Usar Redux thunk para actualizar foto
       await dispatch(updateUserProfile({ userId: targetId, payload: { prophilePhoto: dataUrl } }));
-      const newPhotoUrl = dataUrl; // El slice actualiza el user en Redux
+      const newPhotoUrl = dataUrl;
       if (isOwnProfile) {
         updateUser({ image: newPhotoUrl, prophilePhoto: newPhotoUrl });
       }
@@ -328,10 +319,8 @@ const Profile = () => {
     };
     try {
       await dispatch(updateUserProfile({ userId: targetId, payload })).unwrap();
-      // Cerrar modal si se guardó correctamente
       setEditOpen(false);
     } catch (err) {
-      // El slice ya setea savingError; opcionalmente mostramos err si es string
       if (typeof err === 'string') setFormError(err);
     }
   };

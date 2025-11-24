@@ -26,7 +26,7 @@ export const Login = () => {
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
-    if (error) setError(""); // Limpiar error al escribir
+    if (error) setError("");
   };
 
   const handleSubmit = async (e) => {
@@ -34,9 +34,7 @@ export const Login = () => {
     setError("");
     try {
       const result = await dispatch(loginUser({ email: form.email, password: form.password })).unwrap();
-      // Sincronizar AuthContext inmediatamente
       updateUser(result);
-      // Redirección según rol
       if (result.role === 'ADMIN') {
         navigate('/dashboard', { replace: true });
       } else {
@@ -47,10 +45,7 @@ export const Login = () => {
     }
   };
 
-    // Ya no necesitamos el efecto para sincronizar tras éxito; se hace en handleSubmit.
-
   useEffect(() => {
-    // Limpiar estado de login al desmontar
     return () => {
       dispatch(clearLoginState());
     };

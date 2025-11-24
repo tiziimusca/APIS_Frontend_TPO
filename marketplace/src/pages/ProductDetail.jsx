@@ -38,7 +38,6 @@ import {
   selectCachedProductById
 } from '../redux/productDetailSlice';
 import { fetchAuthors } from '../redux/authorsSlice';
-import { jwtDecode } from 'jwt-decode';
  
 const ProductDetail = () => {
   const { id } = useParams();
@@ -97,7 +96,6 @@ const ProductDetail = () => {
     });
     dispatch(clearSavingError());
     
-    // Cargar autores si no están ya cargados
     if (authors.length === 0) {
       dispatch(fetchAuthors());
     }
@@ -117,7 +115,6 @@ const ProductDetail = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Validaciones
   const validate = () => {
     if (!formData.productName.trim()) return 'El nombre del producto es requerido';
     if (!formData.description.trim()) return 'La descripción es requerida';

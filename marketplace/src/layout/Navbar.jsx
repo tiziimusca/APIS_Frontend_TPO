@@ -16,7 +16,6 @@ export default function Navbar() {
   const [anchorEl, setAnchorEl] = useState(null)
   const open = Boolean(anchorEl)
 
-  // Decodifica JWT para rol y imagen
   const getUserData = () => {
     if (!user?.access_token) return { role: null, profilePhoto: null }
     try {
@@ -48,7 +47,6 @@ export default function Navbar() {
     <AppBar position="sticky" color="default" elevation={1} sx={{ bgcolor: "background.paper" }}>
       <Container maxWidth="xl">
         <Toolbar disableGutters sx={{ minHeight: 64, display: 'flex', justifyContent: 'space-between' }}>
-          {/* Izquierda: Logo y nombre */}
             <Box
               component={RouterLink}
               to="/"
@@ -79,7 +77,6 @@ export default function Navbar() {
               </Typography>
             </Box>
 
-          {/* Centro: Rutas principales */}
           <Box
             sx={{
               flex: 1,
@@ -96,7 +93,6 @@ export default function Navbar() {
             <Button component={RouterLink} to="/gallery" color="inherit" sx={{ fontWeight: 500 }}>
               Gallery
             </Button>
-            {/* Opciones según rol */}
             {(!isAuthenticated || userRole === 'CRITIC') && (
               <Button component={RouterLink} to="/authors" color="inherit" sx={{ fontWeight: 500 }}>
                 Autores
@@ -130,7 +126,6 @@ export default function Navbar() {
             )}
           </Box>
 
-          {/* Derecha: Login o cosas de usuario autenticado */}
           <Box sx={{ display: 'flex', alignItems: 'center', flex: '0 0 auto', gap: 2 }}>
             {isAuthenticated ? (
               <>

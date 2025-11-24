@@ -35,7 +35,6 @@ const emptyForm = {
 };
 
 const MyPublications = () => {
-  // leer user id y datos desde redux store
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const authUser = useSelector(state => state.auth.user);
@@ -57,7 +56,6 @@ const MyPublications = () => {
   const [openErrorModal, setOpenErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   
-  // Selectors de cache
   const productsEntry = useSelector(state => state.products.byOwner?.[uid]);
   const productsLastFetch = productsEntry?.lastFetch || 0;
   const pubLastFetch = pubEntry?.lastFetch || 0;
@@ -65,11 +63,9 @@ const MyPublications = () => {
   useEffect(() => {
     if (!uid) return;
     
-    // Cache TTL de 5 minutos
     const CACHE_TTL = 5 * 60 * 1000;
     const now = Date.now();
     
-    // Solo fetch si los datos no están frescos
     const productsAreFresh = now - productsLastFetch < CACHE_TTL;
     const pubsAreFresh = now - pubLastFetch < CACHE_TTL;
     
@@ -110,7 +106,6 @@ const MyPublications = () => {
 
     const productId = form.product.id || form.product.productId;
     
-    // Solo validar productId al crear una nueva publicación
     if (!editingId && !productId) {
       setErrorMessage("El producto seleccionado no tiene un ID válido");
       setOpenErrorModal(true);
@@ -122,13 +117,12 @@ const MyPublications = () => {
       price: Number(form.price),
       state: true,
       discount: Number(form.discount),
-      publicationDate: new Date().toISOString().slice(0,10), // YYYY-MM-DD UTC
+      publicationDate: new Date().toISOString().slice(0,10),
       publicationType: form.publicationType,
     };
 
     try {
       if (editingId) {
-        // Al editar, no enviamos productId si no existe
         if (!productId) {
           delete payload.productId;
         }
@@ -270,13 +264,11 @@ const MyPublications = () => {
                       onClick={(e) => {
                         e.stopPropagation();
                         setEditingId(pub.id || pub.publicationId);
-                        // Buscar el producto completo en la lista de productos
                         const productId = pub.productId || pub.product_id || pub.product?.productId || pub.product?.id;
                         const foundProduct = products.find(p => {
                           const pId = p.id || p.productId;
                           return pId === productId || String(pId) === String(productId);
                         });
-                        // Si no se encuentra el producto, crear uno temporal con los datos de la publicación
                         const productToUse = foundProduct || {
                           id: productId,
                           productId: productId,
