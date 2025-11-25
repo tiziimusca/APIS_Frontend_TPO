@@ -14,9 +14,8 @@ import filtersReducer from './filtersSlice.js';
 import cartReducer from './cartSlice.js';
 import checkoutReducer from './checkoutSlice.js';
 
-// redux-persist setup
 import { persistStore, persistReducer } from 'redux-persist';
-import storage from 'redux-persist/lib/storage'; // default: localStorage para web
+import storage from 'redux-persist/lib/storage';
 
 const cartPersistConfig = {
   key: 'cart',
@@ -27,7 +26,7 @@ const cartPersistConfig = {
 const authPersistConfig = {
   key: 'auth',
   storage,
-  whitelist: ['token', 'user'], // ajustar según contenido de authSlice
+  whitelist: ['token', 'user'],
 };
 
 const rootReducer = combineReducers({
@@ -50,7 +49,7 @@ const rootReducer = combineReducers({
 export const store = configureStore({
   reducer: rootReducer,
   middleware: (getDefault) => getDefault({
-    serializableCheck: false, // evitar warnings por redux-persist
+    serializableCheck: false,
   }),
 });
 

@@ -35,17 +35,14 @@ export default function Landing() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   
-  // Redux state
   const { featured: featuredArt, featuredStatus } = useSelector((state) => state.publications);
   const featuredAreFresh = useSelector(selectFeaturedAreFresh);
   const loading = featuredStatus === 'pending';
 
-  // Hook de framer-motion para el scroll
   const { scrollY } = useScroll();
   const backgroundY = useTransform(scrollY, [0, 500], [0, 150]);
 
   useEffect(() => {
-    // Solo fetch si cache no está fresco
     if (!featuredAreFresh && featuredStatus !== 'pending') {
       dispatch(fetchFeaturedPublications());
     }

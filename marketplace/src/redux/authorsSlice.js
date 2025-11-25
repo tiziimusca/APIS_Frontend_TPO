@@ -10,12 +10,10 @@ import {
 } from '../services/authorService';
 
 const PAGE_SIZE = 200;
-const AUTHOR_ID_CACHE_TTL = 5 * 60 * 1000; // 5 minutos
+const AUTHOR_ID_CACHE_TTL = 5 * 60 * 1000; // 5 mins
 
-// Normalize para comparaciones
 const normalize = (s = '') => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
-// Thunk para obtener todos los autores
 export const fetchAuthors = createAsyncThunk(
   'authors/fetchAuthors',
   async (_, { rejectWithValue }) => {
@@ -31,7 +29,6 @@ export const fetchAuthors = createAsyncThunk(
   }
 );
 
-// Thunk para buscar autores (por nombre, nacionalidad o ambos)
 export const searchAuthors = createAsyncThunk(
   'authors/searchAuthors',
   async ({ nameFilter, nationalityFilter }, { rejectWithValue }) => {
@@ -69,7 +66,6 @@ export const searchAuthors = createAsyncThunk(
   }
 );
 
-// Thunk para obtener autor por ID con caché TTL (condition corta si fresco)
 export const fetchAuthorById = createAsyncThunk(
   'authors/fetchById',
   async (id, { rejectWithValue }) => {
@@ -77,7 +73,6 @@ export const fetchAuthorById = createAsyncThunk(
       const data = await getAuthorById(id);
       return { id, data };
     } catch (error) {
-      // Si es 404 devolvemos null controlado
       if (error?.response?.status === 404) {
         return { id, data: null, notFound: true };
       }
@@ -94,7 +89,6 @@ export const fetchAuthorById = createAsyncThunk(
   }
 );
 
-// Thunk para crear autor
 export const createAuthor = createAsyncThunk(
   'authors/createAuthor',
   async (authorData, { rejectWithValue }) => {
@@ -110,7 +104,6 @@ export const createAuthor = createAsyncThunk(
   }
 );
 
-// Thunk para actualizar autor
 export const updateAuthor = createAsyncThunk(
   'authors/updateAuthor',
   async ({ id, authorData }, { rejectWithValue }) => {
@@ -126,7 +119,6 @@ export const updateAuthor = createAsyncThunk(
   }
 );
 
-// Thunk para eliminar autor
 export const deleteAuthor = createAsyncThunk(
   'authors/deleteAuthor',
   async (authorId, { rejectWithValue }) => {
@@ -139,7 +131,6 @@ export const deleteAuthor = createAsyncThunk(
   }
 );
 
-// Thunk para obtener nacionalidades únicas
 export const fetchNationalities = createAsyncThunk(
   'authors/fetchNationalities',
   async (_, { rejectWithValue }) => {
@@ -218,7 +209,6 @@ const authorsSlice = createSlice({
       })
       .addCase(createAuthor.fulfilled, (state, action) => {
         state.saving = false;
-        // Añadir el nuevo autor a la lista
         if (action.payload) {
           state.items.push(action.payload);
         }
@@ -258,7 +248,6 @@ const authorsSlice = createSlice({
       })
       // fetchNationalities
       .addCase(fetchNationalities.pending, (state) => {
-        // No cambiar status principal
       })
       .addCase(fetchNationalities.fulfilled, (state, action) => {
         state.nationalities = action.payload;
@@ -277,7 +266,6 @@ const authorsSlice = createSlice({
       .addCase(fetchAuthorById.fulfilled, (state, action) => {
         const { id, data, notFound } = action.payload;
         state.byId[id] = { data, status: 'succeeded', error: null, lastFetch: Date.now(), notFound: !!notFound };
-        // opcional: si data existe, actualizar items (sin duplicar)
         if (data) {
           const exists = state.items.some(a => a.id === data.id);
           if (!exists) state.items.push(data);
@@ -294,9 +282,8 @@ const authorsSlice = createSlice({
 
 export const { clearError, clearSavingError, invalidateCache } = authorsSlice.actions;
 
-// Selector para verificar si los datos están frescos (menos de 5 minutos)
 export const selectAuthorsAreFresh = (state) => {
-  const CACHE_TIME = 5 * 60 * 1000; // 5 minutos
+  const CACHE_TIME = 5 * 60 * 1000;
   return state.authors.lastFetch && (Date.now() - state.authors.lastFetch) < CACHE_TIME;
 };
 

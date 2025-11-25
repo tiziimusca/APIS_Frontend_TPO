@@ -59,7 +59,6 @@ function CardPubli({ publicationId, productName, image, price = 0, artist, disco
         }}
       >
         <Box sx={{ position: 'relative', width: '100%' }}>
-          {/* descuento */}
           {hasDiscount ? (
             <Chip
               label={`${percentDiscount}% OFF`}

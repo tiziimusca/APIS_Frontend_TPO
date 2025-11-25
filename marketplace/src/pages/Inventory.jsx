@@ -21,11 +21,8 @@ import { DataGrid } from "@mui/x-data-grid";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
-import { jwtDecode } from "jwt-decode";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "../themes/theme";
-
-// Redux
 import { useDispatch, useSelector } from "react-redux";
 import {
   fetchInventoryByUserId,
@@ -49,7 +46,6 @@ export default function Inventory() {
   );
   const isFresh = useSelector((state) => selectInventoryIsFresh(state, userId));
 
-  // Redux products state
   const productsState = useSelector((state) => state.products);
   const productsAreFresh = useSelector((state) => selectProductsAreFresh(state));
   const productsList = productsState.items || [];
@@ -70,9 +66,8 @@ export default function Inventory() {
 
   useEffect(() => {
     if (!userId) return;
-    if (hasFetchedRef.current) return; // Ya se hizo el fetch
+    if (hasFetchedRef.current) return;
 
-    // Solo fetch si cache no está fresco
     if (!isFresh && inventoryStatus !== "pending") {
       dispatch(fetchInventoryByUserId(userId));
       hasFetchedRef.current = true;
@@ -83,7 +78,6 @@ export default function Inventory() {
     setEditingProduct(null);
     setFormData({ productId: "", stock: 1 });
 
-    // Fetch products from Redux if not fresh
     if (!productsAreFresh && productsState.status !== 'pending') {
       dispatch(fetchProducts({ page: 0, pageSize: 500 }));
     }

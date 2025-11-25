@@ -30,7 +30,6 @@ export default function FilterPanel({
         </Typography>
 
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
-          {/* filtro para TIPO DE PUBLICACIÓN */}
           <Autocomplete
             size="small"
             multiple
@@ -43,7 +42,6 @@ export default function FilterPanel({
             sx={autocompleteSx}
           />
 
-          {/* filtro para RANGO DE PRECIO */}
           <Box>
             <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
               Rango de Precio
@@ -81,7 +79,6 @@ export default function FilterPanel({
             />
           </Box>
 
-          {/* filtro para DESCUENTO */}
           <FormControlLabel
             control={
               <Switch

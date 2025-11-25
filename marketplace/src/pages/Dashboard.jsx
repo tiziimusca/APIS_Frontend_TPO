@@ -33,7 +33,6 @@ export default function Dashboard() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // Users from Redux
   const {
     items: users = [],
     status: usersStatus = 'idle',
@@ -45,7 +44,6 @@ export default function Dashboard() {
 
   console.log('Users in Dashboard:', users);
 
-  // Products from Redux
   const {
     items: products = [],
     status: productsStatus = 'idle',
@@ -55,7 +53,6 @@ export default function Dashboard() {
 
   const productsAreFresh = useSelector(selectProductsAreFresh);
 
-  // Purchases from Redux (store key is 'purchase')
   const {
     purchases = [],
     loading: purchasesLoading = 'idle',
@@ -92,7 +89,6 @@ export default function Dashboard() {
   });
   const [errorMessage, setErrorMessage] = React.useState('');
   const [editErrorMessage, setEditErrorMessage] = React.useState('');
-  // Snackbar for toasts
   const [snackbarOpen, setSnackbarOpen] = React.useState(false);
   const [snackbarMsg, setSnackbarMsg] = React.useState('');
   const [snackbarSeverity, setSnackbarSeverity] = React.useState('success');
@@ -107,7 +103,6 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    // Evitar dispatchs redundantes: solo solicitar si la caché expiró y no hay una carga en curso
     if (usersStatus !== 'pending' && !usersAreFresh) {
       dispatch(fetchAllUsers({ page: userCurrentPage || 0, size: 10 }));
     }
@@ -145,7 +140,6 @@ export default function Dashboard() {
   };
   const handleAddUser = () => {
     setErrorMessage('');
-    // Validar edad mayor a 18 años
     if (newUser.birthDate) {
       const birthDate = new Date(newUser.birthDate);
       const today = new Date();
@@ -159,11 +153,9 @@ export default function Dashboard() {
     
     const defaultPassword = 'Cambiar1234';
     const userToRegister = { ...newUser, password: defaultPassword };
-    // Llamada al endpoint de registro para crear el usuario (usando thunk)
     dispatch(register(userToRegister))
       .then((action) => {
         if (action.type && action.type.endsWith('/fulfilled')) {
-          // Refrescar lista de usuarios
                 dispatch(fetchAllUsers({ page: userCurrentPage || 0, size: 10 }));
                 setOpenAddUser(false);
                 setNewUser({ 
@@ -208,7 +200,6 @@ export default function Dashboard() {
   const handleSaveEditUser = () => {
     setEditErrorMessage('');
     
-    // Validar edad mayor a 18 años
     if (editUserData.birthDate) {
       const birthDate = new Date(editUserData.birthDate);
       const today = new Date();
@@ -603,7 +594,6 @@ export default function Dashboard() {
             <Button onClick={handleCloseViewUser}>Cerrar</Button>
           </DialogActions>
         </Dialog>
-        {/* Edit User Dialog */}
         <Dialog open={!!editUser} onClose={handleCloseEditUser} maxWidth="sm" fullWidth>
           <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             Editar Usuario
@@ -700,7 +690,6 @@ export default function Dashboard() {
             <Button onClick={handleConfirmDeleteUser} variant="contained" color="error">Eliminar</Button>
           </DialogActions>
         </Dialog>
-        {/* Snackbar toasts */}
         <Snackbar open={snackbarOpen} autoHideDuration={4000} onClose={handleCloseSnackbar} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
           <Alert onClose={handleCloseSnackbar} severity={snackbarSeverity} sx={{ width: '100%' }}>
             {snackbarMsg}

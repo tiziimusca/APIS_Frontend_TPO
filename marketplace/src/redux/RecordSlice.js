@@ -1,4 +1,3 @@
-// RecordSlice.js
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { getPurchaseDetailsByUserId } from "../services/purchaseDetailService";
 

@@ -31,7 +31,7 @@ export const AuthProvider = ({ children }) => {
     navigate('/');
   };
 
-  const updateUser = () => { /* compatibilidad; actualización gestionada por redux */ };
+  const updateUser = () => {  };
 
   const value = {
     user,

@@ -132,7 +132,6 @@ const userDetailSlice = createSlice({
       })
       .addCase(deleteUserById.fulfilled, (state, action) => {
         state.saving = false;
-        // action.meta.arg is the userId that was requested to delete
         const removedId = action.meta.arg;
         state.items = state.items.filter((u) => String(u.userId || u.id) !== String(removedId));
       })
