@@ -91,7 +91,6 @@ export const Register = () => {
     verification: form.verification,
   };
 
-  console.log("Registrando usuario...", payload);
   const action = await dispatch(registerUser(payload));
   if (action.type.endsWith('/fulfilled')) {
     setDialogMessage("Registro exitoso. Ahora podés iniciar sesión.");

@@ -1,7 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { getProductById, updateProduct as updateProductAPI, deleteProduct as deleteProductAPI } from '../services/productService';
 
-// Thunk para obtener producto por ID
 export const fetchProductById = createAsyncThunk(
   'productDetail/fetchById',
   async (productId, { rejectWithValue }) => {
@@ -14,7 +13,6 @@ export const fetchProductById = createAsyncThunk(
   }
 );
 
-// Thunk para actualizar producto
 export const updateProduct = createAsyncThunk(
   'productDetail/update',
   async ({ productId, productData }, { rejectWithValue }) => {
@@ -37,7 +35,6 @@ export const updateProduct = createAsyncThunk(
   }
 );
 
-// Thunk para eliminar producto
 export const deleteProduct = createAsyncThunk(
   'productDetail/delete',
   async (productId, { rejectWithValue }) => {
@@ -60,7 +57,7 @@ const productDetailSlice = createSlice({
     savingError: null,
     deleting: false,
     deleteError: null,
-    cache: {}, // { [productId]: { data, lastFetch } }
+    cache: {},
   },
   reducers: {
     clearError: (state) => {
@@ -93,7 +90,6 @@ const productDetailSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // fetchProductById
       .addCase(fetchProductById.pending, (state) => {
         state.status = 'pending';
         state.error = null;
@@ -108,7 +104,6 @@ const productDetailSlice = createSlice({
         state.status = 'failed';
         state.error = action.payload;
       })
-      // updateProduct
       .addCase(updateProduct.pending, (state) => {
         state.saving = true;
         state.savingError = null;
@@ -123,7 +118,6 @@ const productDetailSlice = createSlice({
         state.saving = false;
         state.savingError = action.payload;
       })
-      // deleteProduct
       .addCase(deleteProduct.pending, (state) => {
         state.deleting = true;
         state.deleteError = null;
@@ -141,7 +135,6 @@ const productDetailSlice = createSlice({
 
 export const { clearError, clearSavingError, clearDeleteError, resetProduct, setFromCache, invalidateCache } = productDetailSlice.actions;
 
-// Selectores de caché
 export const selectProductIsFresh = (state, productId) => {
   const CACHE_TIME = 5 * 60 * 1000; // 5 minutos
   const id = String(productId);

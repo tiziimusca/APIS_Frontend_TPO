@@ -112,7 +112,6 @@ const Gallery = () => {
     setImagePreviews([]);
     dispatch(clearSavingError());
     
-    // Cargar autores desde Redux si no están ya cargados
     if (authors.length === 0) {
       dispatch(fetchAuthors());
     }

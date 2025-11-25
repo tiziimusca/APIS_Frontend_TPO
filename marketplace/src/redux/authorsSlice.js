@@ -156,9 +156,9 @@ const authorsSlice = createSlice({
     totalPages: 1,
     saving: false,
     savingError: null,
-    deleting: {}, // { [authorId]: 'pending' | 'failed' }
-    lastFetch: null, // timestamp del último fetch exitoso
-    byId: {}, // { [id]: { data, status, error, lastFetch, notFound } }
+    deleting: {},
+    lastFetch: null,
+    byId: {},
   },
   reducers: {
     clearError: (state) => {
@@ -173,7 +173,6 @@ const authorsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // fetchAuthors
       .addCase(fetchAuthors.pending, (state) => {
         state.status = 'pending';
         state.error = null;
@@ -188,7 +187,6 @@ const authorsSlice = createSlice({
         state.status = 'failed';
         state.error = action.payload;
       })
-      // searchAuthors
       .addCase(searchAuthors.pending, (state) => {
         state.status = 'pending';
         state.error = null;
@@ -202,7 +200,6 @@ const authorsSlice = createSlice({
         state.status = 'failed';
         state.error = action.payload;
       })
-      // createAuthor
       .addCase(createAuthor.pending, (state) => {
         state.saving = true;
         state.savingError = null;
@@ -226,7 +223,6 @@ const authorsSlice = createSlice({
         state.saving = false;
         state.savingError = action.payload;
       })
-      // updateAuthor
       .addCase(updateAuthor.pending, (state) => {
         state.saving = true;
         state.savingError = null;
@@ -243,7 +239,6 @@ const authorsSlice = createSlice({
         state.saving = false;
         state.savingError = action.payload;
       })
-      // deleteAuthor
       .addCase(deleteAuthor.pending, (state, action) => {
         state.deleting[action.meta.arg] = 'pending';
       })
@@ -255,7 +250,6 @@ const authorsSlice = createSlice({
       .addCase(deleteAuthor.rejected, (state, action) => {
         state.deleting[action.meta.arg] = 'failed';
       })
-      // fetchNationalities
       .addCase(fetchNationalities.pending, (state) => {
       })
       .addCase(fetchNationalities.fulfilled, (state, action) => {
@@ -264,7 +258,6 @@ const authorsSlice = createSlice({
       .addCase(fetchNationalities.rejected, (state) => {
         state.nationalities = [];
       });
-    // fetchAuthorById
     builder
       .addCase(fetchAuthorById.pending, (state, action) => {
         const id = action.meta.arg;

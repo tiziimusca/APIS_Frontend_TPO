@@ -1,6 +1,5 @@
 import api from './api';
 
-// ✅ POST /comments → no requiere JWT
 export const createComment = (commentData) => {
   return api.post('/comments', commentData)
     .then(res => res.data)
@@ -10,7 +9,6 @@ export const createComment = (commentData) => {
     });
 };
 
-// ✅ GET /comments/{id}
 export const getCommentById = (id) => {
   return api.get(`/comments/${id}`)
     .then(res => res.data)
@@ -20,7 +18,6 @@ export const getCommentById = (id) => {
     });
 };
 
-// ✅ GET /comments
 export const getAllComments = (page = 0, size = 10) => {
   return api.get(`/comments?page=${page}&size=${size}`)
     .then(res => res.data)
@@ -30,7 +27,6 @@ export const getAllComments = (page = 0, size = 10) => {
     });
 };
 
-// ✅ GET /comments/user/{userId}
 export const getCommentsByUserId = (userId, page = 0, size = 10) => {
   return api.get(`/comments/user/${userId}?page=${page}&size=${size}`)
     .then(res => res.data)
@@ -40,7 +36,6 @@ export const getCommentsByUserId = (userId, page = 0, size = 10) => {
     });
 };
 
-// ✅ PUT /comments/{id} → requiere JWT
 export const updateComment = (id, commentData) => {
   return api.put(`/comments/${id}`, commentData)
     .then(res => res.data)
@@ -50,7 +45,6 @@ export const updateComment = (id, commentData) => {
     });
 };
 
-// ✅ DELETE /comments/{id} → no requiere JWT
 export const deleteComment = (id) => {
   return api.delete(`/comments/${id}`)
     .then(res => res.data)

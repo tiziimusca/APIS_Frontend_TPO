@@ -555,7 +555,6 @@ export default function Dashboard() {
             <Button onClick={handleAddUser} variant="contained">Agregar</Button>
           </DialogActions>
         </Dialog>
-        {/* View User Dialog */}
         <Dialog open={!!viewUser} onClose={handleCloseViewUser} maxWidth="sm" fullWidth>
           <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             Detalles del Usuario

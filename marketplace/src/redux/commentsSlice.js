@@ -15,7 +15,6 @@ export const fetchCommentsByUserId = createAsyncThunk(
     try {
       const res = await getCommentsByUserId(userId, page, size);
       const commentsList = res.content || res || [];
-      // Enrich with publication data
       const enriched = await Promise.all(
         commentsList.map(async (c) => {
           if (c.publicationId) {
@@ -78,9 +77,9 @@ export const createComment = createAsyncThunk(
 const commentsSlice = createSlice({
   name: 'comments',
   initialState: {
-    byUser: {}, // { [userId]: { items, lastFetch, status, error } }
-    byPublication: {}, // { [publicationId]: { items, lastFetch, status, error } }
-    items: [], // lista global temporal (legacy)
+    byUser: {},
+    byPublication: {},
+    items: [],
     loading: false,
     error: null,
   },
@@ -115,7 +114,6 @@ const commentsSlice = createSlice({
         state.byUser[userId].status = 'failed';
         state.byUser[userId].error = action.payload;
       })
-      // fetch comments by publication
       .addCase(fetchCommentsByPublication.pending, (state, action) => {
         const publicationId = action.meta.arg;
         state.loading = true;
@@ -128,7 +126,7 @@ const commentsSlice = createSlice({
       .addCase(fetchCommentsByPublication.fulfilled, (state, action) => {
         const publicationId = action.meta.arg;
         state.loading = false;
-        state.items = action.payload; // mantener compatibilidad legacy
+        state.items = action.payload;
         state.byPublication[publicationId] = {
           items: action.payload,
           lastFetch: Date.now(),
@@ -147,7 +145,6 @@ const commentsSlice = createSlice({
         state.byPublication[publicationId].error = action.payload || 'Error al cargar comentarios';
       })
     
-      // remove comment
       .addCase(removeComment.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -156,12 +153,10 @@ const commentsSlice = createSlice({
         state.loading = false;
         const id = action.payload;
         
-        // Remover de items global (legacy)
         if (Array.isArray(state.items)) {
           state.items = state.items.filter((c) => c.id !== id);
         }
         
-        // Remover de byPublication
         Object.keys(state.byPublication || {}).forEach((pubId) => {
           const entry = state.byPublication[pubId];
           if (entry?.items) {
@@ -169,7 +164,6 @@ const commentsSlice = createSlice({
           }
         });
         
-        // Remover de byUser
         Object.keys(state.byUser || {}).forEach((uid) => {
           const entry = state.byUser[uid];
           if (entry?.items) {
@@ -182,7 +176,6 @@ const commentsSlice = createSlice({
         state.error = action.payload || 'No se pudo eliminar comentario';
       })
  
-      // create comment
       .addCase(createComment.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -192,12 +185,10 @@ const commentsSlice = createSlice({
         const created = action.payload;
         const pubId = created.publicationId || created.publication_id;
         
-        // Agregar a byPublication si existe
         if (pubId && state.byPublication[pubId]) {
           state.byPublication[pubId].items.push(created);
         }
         
-        // Agregar a byUser si existe
         const uid = created.userId;
         if (uid && state.byUser[uid]) {
           if (!state.byUser[uid].items) state.byUser[uid].items = [];
@@ -213,7 +204,6 @@ const commentsSlice = createSlice({
 });
  
 export const selectCommentsAreFresh = (state, userId) => {
-  // Defensive: if state or state.comments or state.comments.byUser is undefined, return false
   if (!state || !state.comments || !state.comments.byUser) return false;
   const entry = state.comments.byUser[userId];
   if (!entry || !entry.lastFetch) return false;

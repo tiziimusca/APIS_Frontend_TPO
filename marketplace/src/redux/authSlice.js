@@ -2,7 +2,6 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { register as registerAPI, authenticate } from '../services/authService';
 import { jwtDecode } from 'jwt-decode';
 
-// Thunk de registro
 export const registerUser = createAsyncThunk(
   'auth/registerUser',
   async (payload, { rejectWithValue }) => {
@@ -16,26 +15,22 @@ export const registerUser = createAsyncThunk(
   }
 );
 
-// Thunk de login (debe declararse antes del slice)
 export const loginUser = createAsyncThunk(
   'auth/loginUser',
   async ({ email, password }, { rejectWithValue }) => {
     try {
       const res = await authenticate({ email, password });
-      // Decodificar token para obtener role y userId (sub)
       let decoded = {};
       if (res?.access_token) {
         try {
           decoded = jwtDecode(res.access_token) || {};
         } catch (e) {
-          // Silenciar error de decodificación
           decoded = {};
         }
       }
-      // Determinar userId numérico (userId | id). Evitar usar 'sub' si es email.
       const rawId = decoded.userId ?? decoded.id;
       const numericId = rawId != null && !Number.isNaN(Number(rawId)) ? Number(rawId) : null;
-      const userEmail = decoded.email || email; // mantener email independiente
+      const userEmail = decoded.email || email;
       return { ...res, email: userEmail, role: decoded.role || null, userId: numericId };
     } catch (err) {
       const msg = err?.response?.data?.message || err?.message || 'Error al iniciar sesión';
@@ -84,7 +79,6 @@ const authSlice = createSlice({
         state.registerStatus = 'failed';
         state.registerError = action.payload;
       })
-      // loginUser
       .addCase(loginUser.pending, (state) => {
         state.loginStatus = 'pending';
         state.loginError = null;

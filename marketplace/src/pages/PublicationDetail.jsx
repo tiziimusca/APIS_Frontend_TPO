@@ -32,7 +32,6 @@ import { createComment as createCommentThunk, removeComment as removeCommentThun
 import { searchProducts, selectProductByName, selectProductByNameIsFresh } from "../redux/productsSlice";
 import { fetchInventoryByUserId } from "../redux/inventorySlice";
 import { addFavorite, removeFavorite, fetchFavorites } from "../redux/favoritesSlice";
-/* jwtDecode removido: uso de Redux para datos de usuario */
 import { getInventoryByUserAndProduct } from "../services/inventoryService";
 import { useDispatch, useSelector } from 'react-redux';
 import { addToCart, selectQuantityInCart } from '../redux/cartSlice.js';
@@ -42,8 +41,8 @@ export default function PublicationDetail() {
   const { user } = useAuth();
   const [pub, setPub] = useState(null);
   const [nuevo, setNuevo] = useState("");
-  const [favorito, setFavorito] = useState(null); // objeto favorito actual
-  const [product, setProduct] = useState(null);   // producto asociado (objeto, no array)
+  const [favorito, setFavorito] = useState(null);
+  const [product, setProduct] = useState(null);   
   const [author, setAuthor] = useState(null);
   const [inventory, setInventory] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -51,7 +50,6 @@ export default function PublicationDetail() {
   const [userId, setUserId] = useState(null);
   const [userRole,setUserRole] = useState("");
   
-  // Referencias para evitar cargas duplicadas por publicación
   const productLoadedRef = React.useRef({});
   const commentsLoadedRef = React.useRef({});
   const [openModal, setOpenModal] = useState(false);
@@ -78,7 +76,6 @@ export default function PublicationDetail() {
   const favoritesState = useSelector((s) => s.favorites);
   const authorsState = useSelector((s) => s.authors);
 
-  // Sincronizar pub con pubFromStore siempre que cambie
   useEffect(() => {
     if (pubFromStore) {
       setPub(pubFromStore);
@@ -88,7 +85,6 @@ export default function PublicationDetail() {
   const { hasDiscount, finalPrice, percentDiscount, safePrice } = useMemo(() => {
     const p = typeof pub?.price === 'number' && !Number.isNaN(pub?.price) ? pub.price : Number(pub?.price) || 0;
     const percent = typeof pub?.discount === 'number' && !Number.isNaN(pub?.discount) ? pub.discount : Number(pub?.discount) || 0;
-    // discount ya es porcentaje (ej: 10 = 10%)
     const has = percent >= 1 && p > 0;
     const discountAmount = has ? (p * percent / 100) : 0;
     const final = has ? Math.max(0, p - discountAmount) : p;
@@ -97,7 +93,6 @@ export default function PublicationDetail() {
 
   const currency = useMemo(() => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }), []);
 
-  // Sin localStorage: sincronizar con Redux user
   useEffect(() => {
     setUserId(user?.userId || null);
     setUserName(user?.email || '');
@@ -105,7 +100,6 @@ export default function PublicationDetail() {
     setIsLoggedIn(!!user?.access_token);
   }, [user]);
 
-  // Cargar publicación (usa cache freshness)
   useEffect(() => {
     if (!id) return;
     const loadPublication = async () => {
@@ -113,81 +107,63 @@ export default function PublicationDetail() {
         try {
           await dispatch(fetchPublicationById(id)).unwrap();
         } catch (e) {
-          // error manejado por estado publicationError
         }
       }
     };
     loadPublication();
   }, [id, isPubFresh, dispatch]);
 
-  // Cargar producto cuando pub disponible
   useEffect(() => {
     if (!pub) return;
     
     const pubId = pub.publicationId || pub.id;
     const productId = pub.productId || pub.product_id;
     const productName = pub.productName;
-    
-    console.log('🔍 Datos de publicación:', { pub, productId, productName });
-    
-    // Si ya cargamos producto para esta publicación, no recargar
+        
     if (productLoadedRef.current[pubId]) {
       return;
     }
     
     const loadProduct = async () => {
       try {
-        // Si el producto está embebido directamente en la publicación, úsalo
         const embeddedProduct = pub.product || null;
         if (embeddedProduct) {
-          console.log('✅ Producto embebido encontrado:', embeddedProduct);
           setProduct(embeddedProduct);
           productLoadedRef.current[pubId] = true;
         } else if (productName) {
-          // Verificar cache por nombre primero
           const cachedProduct = selectProductByName({ products: productsState }, productName);
           const isCacheFresh = selectProductByNameIsFresh({ products: productsState }, productName);
           
           if (cachedProduct && isCacheFresh) {
-            console.log('✅ Producto desde cache:', cachedProduct);
             setProduct(cachedProduct);
             productLoadedRef.current[pubId] = true;
             return;
           }
           
-          // Buscar por nombre en API
-          console.log('🔍 Buscando producto por nombre:', productName);
           const prodAction = await dispatch(searchProducts({ filterType: 'name', filterValue: productName, page: 0, pageSize: 6 })).unwrap();
           const productDataArr = prodAction?.products || prodAction?.items || [];
           if (Array.isArray(productDataArr) && productDataArr.length > 0) {
-            console.log('✅ Producto encontrado por nombre:', productDataArr[0]);
             setProduct(productDataArr[0]);
           }
           productLoadedRef.current[pubId] = true;
         } else if (productId) {
-          // Intentar buscar por ID como último recurso
-          console.log('🔍 Buscando producto por ID:', productId);
           const prodAction = await dispatch(searchProducts({ filterType: 'id', filterValue: productId, page: 0, pageSize: 1 })).unwrap();
           const productDataArr = prodAction?.products || prodAction?.items || [];
           if (Array.isArray(productDataArr) && productDataArr.length > 0) {
-            console.log('✅ Producto encontrado por ID:', productDataArr[0]);
             setProduct(productDataArr[0]);
           }
           productLoadedRef.current[pubId] = true;
         }
       } catch (err) { 
-        console.error('❌ Error cargando producto:', err);
         setProduct(null); 
       }
     };
     loadProduct();
   }, [pub, dispatch, productsState]);
 
-  // Cargar autores cuando pub disponible (con cache de 5 min)
   useEffect(() => {
     if (!pub) return;
     const loadAuthors = async () => {
-      // Verificar si ya hay autores cargados recientemente
       const authorsLastFetch = authorsState.lastFetch || 0;
       const isFresh = Date.now() - authorsLastFetch < 5 * 60 * 1000;
       if (isFresh && authorsState.items?.length > 0) return;
@@ -195,20 +171,17 @@ export default function PublicationDetail() {
       try {
         await dispatch(fetchAuthors()).unwrap();
       } catch (err) {
-        console.log('Error cargando autores:', err);
       }
     };
     loadAuthors();
   }, [pub?.publicationId, dispatch]);
 
-  // Buscar autor coincidente cuando autores disponibles
   useEffect(() => {
     if (!pub) {
       setAuthor(null);
       return;
     }
 
-    // 1. Intentar con authorId si existe
     const aId = pub.authorId || product?.authorId;
     if (aId) {
       const entry = authorsState.byId?.[aId];
@@ -218,14 +191,11 @@ export default function PublicationDetail() {
       }
     }
     
-    // 2. Buscar por nombre en la lista de autores ya cargada
     const authorNameFromPub = pub.authorName || product?.authorName;
     if (authorNameFromPub && authorsState.items?.length > 0) {
-      // Normalizar para comparación (sin acentos, minúsculas)
       const normalize = (str) => str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
       const searchName = normalize(authorNameFromPub);
       
-      // Buscar coincidencia parcial en nombre y apellido
       const foundAuthor = authorsState.items.find(author => {
         const fullName = normalize(`${author.name || ''} ${author.surname || ''}`);
         const name = normalize(author.name || '');
@@ -239,115 +209,71 @@ export default function PublicationDetail() {
       }
     }
     
-    // Si nada funciona, dejar como null
     setAuthor(null);
   }, [pub?.authorId, pub?.authorName, product?.authorId, product?.authorName, authorsState.items, authorsState.byId]);
 
-  // Cargar inventario cuando producto disponible (con cache de 5 min) - omitir para críticos
   useEffect(() => {
     if (!product || !userId) return;
     if (userRole === 'CRITIC') { 
-      // No se carga inventario para críticos; mostrar null sin romper.
       setInventory(null);
       return; 
     }
     const loadInventory = async () => {
       const pid = product.productId || product.id;
       
-      console.log('📦 Cargando inventario del usuario logueado:', { 
-        pid, 
-        userId,
-        product
-      });
-      
       if (!pid) {
-        console.warn('⚠️ Falta productId para cargar inventario');
         return;
       }
       
-      // Verificar cache de inventario
       const invLastFetch = inventoryState.byUser?.[userId]?.lastFetch || 0;
       const isFresh = Date.now() - invLastFetch < 5 * 60 * 1000;
-      
-      console.log('📦 Estado cache inventario:', { 
-        userId, 
-        isFresh, 
-        invLastFetch, 
-        hasCache: !!inventoryState.byUser?.[userId],
-        cacheData: inventoryState.byUser?.[userId]
-      });
       
       let invItems = [];
       if (isFresh && inventoryState.byUser?.[userId]?.items) {
         invItems = inventoryState.byUser[userId].items;
-        console.log('✅ Inventario desde cache:', invItems);
       } else {
         try {
-          console.log('🔍 Llamando API para inventario de usuario:', userId);
           const invAction = await dispatch(fetchInventoryByUserId(userId)).unwrap();
           invItems = invAction?.items || invAction || [];
-          console.log('✅ Inventario desde API:', invItems);
         } catch (err) { 
-          console.error('❌ Error cargando inventario:', err);
           setInventory(null);
           return;
         }
       }
       
-      console.log('🔍 Buscando en inventario productId:', pid, 'entre items:', invItems);
       const foundInv = (Array.isArray(invItems) ? invItems : []).find(it => {
         const itemPid = it.productId ?? it.product_id;
-        console.log('  Comparando:', itemPid, '===', pid, '?', itemPid === pid);
         return itemPid === pid;
       });
-      console.log('📦 Inventario encontrado:', foundInv);
       setInventory(foundInv || null);
     };
     loadInventory();
   }, [product, userId, dispatch, inventoryState.byUser]);
 
-  // Cargar comentarios cuando pub disponible (con cache de 5 min)
   useEffect(() => {
     if (!pub?.publicationId) return;
     
     const pubId = pub.publicationId;
     
-    console.log('🗨️ Verificando comentarios para publicación:', pubId);
-    
-    // Verificar si ya cargamos estos comentarios en esta sesión
     if (commentsLoadedRef.current[pubId]) {
-      console.log('✅ Comentarios ya cargados en esta sesión');
       return;
     }
     
-    // Verificar cache de comentarios
     const commentsLastFetch = commentsState.byPublication?.[pubId]?.lastFetch || 0;
     const isFresh = Date.now() - commentsLastFetch < 5 * 60 * 1000;
     
-    console.log('📦 Estado cache comentarios:', {
-      pubId,
-      isFresh,
-      commentsLastFetch,
-      hasCache: !!commentsState.byPublication?.[pubId],
-      cachedComments: commentsState.byPublication?.[pubId]?.items?.length || 0
-    });
-    
     if (isFresh) {
-      console.log('✅ Usando comentarios desde cache');
       commentsLoadedRef.current[pubId] = true;
       return;
     }
     
-    console.log('🔍 Cargando comentarios desde API');
     dispatch(fetchCommentsByPublication(pubId));
     commentsLoadedRef.current[pubId] = true;
   }, [pub?.publicationId, dispatch, commentsState.byPublication]);
 
-  // Cargar favoritos cuando logged in (con cache de 5 min)
   useEffect(() => {
     if (!isLoggedIn || userRole === 'CRITIC' || !pub?.publicationId) return;
     
-    // Verificar cache de favoritos
     const favLastFetch = favoritesState.lastFetch || 0;
     const isFresh = Date.now() - favLastFetch < 5 * 60 * 1000;
     if (isFresh && favoritesState.items?.length >= 0) return;
@@ -358,7 +284,6 @@ export default function PublicationDetail() {
     loadFavorites();
   }, [isLoggedIn, userRole, pub?.publicationId, dispatch]);
 
-  // Derivar favorito actual de favoritesState
   useEffect(() => {
     if (!pub?.publicationId || !isLoggedIn || userRole === 'CRITIC') {
       setFavorito(null);
@@ -372,7 +297,7 @@ export default function PublicationDetail() {
     if (!nuevo.trim()) return;
     const uid = user?.userId;
     if (!uid) return;
-    const currentDate = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
+    const currentDate = new Date().toLocaleDateString("en-CA");
 
     const commentData = {
       publicationId: pub.publicationId,
@@ -383,10 +308,8 @@ export default function PublicationDetail() {
 
     try {
       await dispatch(createCommentThunk(commentData)).unwrap();
-      // No hacer fetch - Redux ya actualiza el estado automáticamente
       setNuevo("");
     } catch (error) {
-      console.error("Error al enviar comentario:", error);
     }
   };
 
@@ -414,24 +337,18 @@ export default function PublicationDetail() {
   const handleDeleteComment = async (id) => {
     try {
       await dispatch(removeCommentThunk(id)).unwrap();
-      // No hacer fetch - Redux ya actualiza el estado automáticamente
     } catch (error) {
-      console.error("Error al eliminar comentario:", error);
     }
   };
   
-  // Favoritos: usar thunks
   const handleFav = async () => {
     const uid = user?.userId;
     if (!uid) return;
     try {
       if (favorito) {
-        // Optimistic update: eliminar inmediatamente del estado local
         setFavorito(null);
         await dispatch(removeFavorite(favorito.favouriteId ?? favorito.id)).unwrap();
-        // Redux ya actualiza el estado automáticamente
       } else {
-        // Optimistic update: agregar inmediatamente al estado local
         const tempFavorito = { 
           publicationId: pub.publicationId, 
           userId: uid,
@@ -439,19 +356,14 @@ export default function PublicationDetail() {
         };
         setFavorito(tempFavorito);
         const result = await dispatch(addFavorite({ publicationId: pub.publicationId, userId: uid })).unwrap();
-        // Redux ya actualiza el estado automáticamente
-        // Actualizar con el favorito real del servidor
         setFavorito(result);
       }
     } catch (e) {
-      console.error('Error gestionando favorito', e);
-      // Revertir optimistic update en caso de error
       const favObj = (favoritesState.items || []).find(f => String(f.publicationId) === String(pub.publicationId));
       setFavorito(favObj || null);
     }
   };
 
-  // mapear comentarios para la UI - ya filtrados por publicación desde byPublication
   const displayComments = (commentsForThisPub || [])
     .map((c) => ({
       id: c.id ?? c.commentId,
@@ -481,7 +393,7 @@ export default function PublicationDetail() {
   };
 
   const handleAddToCart = () => {
-    if (!product || !pub) return; // seguridad adicional
+    if (!product || !pub) return;
     const stockDisponible = Number(effectiveStock);
 
     if (stockDisponible <= 0) {
@@ -520,7 +432,6 @@ export default function PublicationDetail() {
 
   const isFavorite = Boolean(favorito);
 
-  // Loading / error UI para la publicación
   if (publicationStatus === 'pending' && !pub) {
     return (
       <ThemeProvider theme={theme}>
@@ -573,7 +484,6 @@ export default function PublicationDetail() {
             mt: 4,
           }}
         >
-          {/* Imagen principal */}
           <Box
             sx={{
               display: "flex",
@@ -633,7 +543,6 @@ export default function PublicationDetail() {
               )}
             </Box>
 
-            {/* Datos de la publicación */}
             <Box
               sx={{
                 flex: 1,
@@ -713,7 +622,6 @@ export default function PublicationDetail() {
             </Box>
           </Box>
 
-          {/* Comentarios */}
           <Box mt={5}>
             <Typography variant="h6" fontWeight="bold" mb={2}>
               Comentarios
@@ -782,7 +690,6 @@ export default function PublicationDetail() {
         </Paper>
       </Box>
 
-      {/* Modal de Compra */}
       <Dialog open={openPurchaseModal} onClose={handlePurchaseModalClose}>
         <DialogTitle>Agregar al Carrito</DialogTitle>
         <DialogContent>
@@ -821,7 +728,6 @@ export default function PublicationDetail() {
         </DialogActions>
       </Dialog>
 
-      {/* Mensaje de éxito */}
       <Fade in={showSuccessMessage}>
         <Paper
           sx={{
@@ -837,6 +743,5 @@ export default function PublicationDetail() {
         </Paper>
       </Fade>
     </ThemeProvider>
-    
   );
 }

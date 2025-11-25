@@ -164,7 +164,12 @@ const MyPublications = () => {
       setOpenConfirm(false);
       setDeletingId(null);
     } catch (error) {
-      setErrorMessage("No se pudo eliminar la publicación. Verificá tu sesión o permisos.");
+      const errorMsg = error?.message || error || "";
+      if (errorMsg.toLowerCase().includes("foreign key") || errorMsg.toLowerCase().includes("constraint")) {
+        setErrorMessage("No se puede eliminar esta publicación porque ya tiene compras asociadas. Podés desactivarla editándola.");
+      } else {
+        setErrorMessage("No se pudo eliminar la publicación. Verificá tu sesión o permisos.");
+      }
       setOpenErrorModal(true);
     }
   };

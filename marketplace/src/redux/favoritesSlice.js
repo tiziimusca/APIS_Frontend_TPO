@@ -1,7 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { getFavouritesByUserId, deleteFavourite, createFavourite } from '../services/favouriteService';
 
-// Thunk para obtener favoritos
 export const fetchFavorites = createAsyncThunk(
   'favorites/fetchAll',
   async (_, { getState, rejectWithValue }) => {
@@ -17,7 +16,6 @@ export const fetchFavorites = createAsyncThunk(
   }
 );
 
-// Thunk para eliminar un favorito
 export const removeFavorite = createAsyncThunk(
   'favorites/remove',
   async (favouriteId, { rejectWithValue }) => {
@@ -30,13 +28,11 @@ export const removeFavorite = createAsyncThunk(
   }
 );
 
-// Thunk para crear un favorito
 export const addFavorite = createAsyncThunk(
   'favorites/add',
   async ({ publicationId, userId }, { rejectWithValue }) => {
     try {
       const created = await createFavourite({ publicationId, userId });
-      // el backend puede devolver el objeto creado
       return created;
     } catch (err) {
       return rejectWithValue(err.response?.data || err.message);
@@ -50,9 +46,9 @@ const favoritesSlice = createSlice({
     items: [],
     status: 'idle', // idle | pending | succeeded | failed
     error: null,
-    removing: {}, // { [id]: 'pending' | 'failed' }
-    lastFetch: null, // timestamp del último fetch exitoso
-    adding: {}, // track add per publicationId (opcional)
+    removing: {},
+    lastFetch: null,
+    adding: {},
   },
   reducers: {
     invalidateCache: (state) => {
@@ -61,7 +57,6 @@ const favoritesSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Fetch
       .addCase(fetchFavorites.pending, (state) => {
         state.status = 'pending';
         state.error = null;
@@ -75,8 +70,6 @@ const favoritesSlice = createSlice({
         state.status = 'failed';
         state.error = action.payload || 'Error al cargar favoritos';
       })
-
-      // Add favorite
       .addCase(addFavorite.pending, (state, action) => {
         const pubId = action.meta.arg.publicationId;
         state.adding[pubId] = 'pending';
@@ -94,8 +87,6 @@ const favoritesSlice = createSlice({
         state.adding[pubId] = 'failed';
         state.error = action.payload || 'No se pudo agregar favorito';
       })
-
-      // Remove
       .addCase(removeFavorite.pending, (state, action) => {
         const id = action.meta.arg;
         state.removing[id] = 'pending';
@@ -115,7 +106,6 @@ const favoritesSlice = createSlice({
 
 export const { invalidateCache } = favoritesSlice.actions;
 
-// Selector para verificar si los datos están frescos (menos de 5 minutos)
 export const selectFavoritesAreFresh = (state) => {
   const CACHE_TIME = 5 * 60 * 1000; // 5 minutos
   return state.favorites.lastFetch && (Date.now() - state.favorites.lastFetch) < CACHE_TIME;

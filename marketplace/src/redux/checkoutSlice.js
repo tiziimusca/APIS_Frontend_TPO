@@ -67,12 +67,18 @@ export const performCheckout = createAsyncThunk(
     const mailingAddressParts = [shipping.address, shipping.city, shipping.state, shipping.country, shipping.zip].filter(Boolean);
     const mailingAddress = mailingAddressParts.join(', ');
 
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const localDateStr = `${yyyy}-${mm}-${dd}`;
+
     const purchasePayload = {
       buyerId: Number(buyerId),
       totalAmount: Math.round(total),
       purchaseState: 'CREATED',
       mailingAddress,
-      date: new Date().toISOString().slice(0, 10),
+      date: localDateStr,
       paymentMethod: payment.method || 'CARD',
       purchaseDetailIds: [],
     };

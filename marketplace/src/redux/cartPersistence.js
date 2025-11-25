@@ -1,5 +1,3 @@
-// filepath: /home/marceci/uade/apis/APIS_Frontend/marketplace/src/redux/cartPersistence.js
-// Utilidades para persistir el carrito en localStorage
 export const CART_STORAGE_KEY = 'cart_state_v1';
 
 export const loadCartFromStorage = () => {
@@ -22,6 +20,5 @@ export const saveCartToStorage = (state) => {
     const data = JSON.stringify({ items: state.items });
     localStorage.setItem(CART_STORAGE_KEY, data);
   } catch {
-    // ignorar errores de escritura
   }
 };

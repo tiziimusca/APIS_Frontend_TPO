@@ -50,7 +50,6 @@ export default function HomePage() {
   const publicationsCache = useSelector((state) => state.publications?.cache || {});
   const DEFAULT_SERVER_PAGE_SIZE = 50;
 
-  // build a stable payloadFilters and requested page/size so we can consult cache via a selector
   const payloadFilters = React.useMemo(() => ({
     publicationType: filters.publicationType || [],
     hasDiscount: !!filters.hasDiscount,
@@ -79,31 +78,16 @@ export default function HomePage() {
     const handler = setTimeout(() => {
       if (publicacionesStatus === 'pending') return;
 
-      // If the user is searching (client-side), avoid server-side search fetch.
       const isSearch = (payloadFilters.query || '').trim().length > 0;
 
       if (isSearch) {
-        // If we already have publications loaded, use client-side filtering (no fetch).
         if ((publicaciones || []).length > 0) return;
-        // If there are no publications loaded yet, fetch a baseline page WITHOUT query
-        // so client-side search can operate. This avoids sending the query to the backend.
         const requestedSizeInit = filters.pageSize || DEFAULT_SERVER_PAGE_SIZE;
         dispatch(fetchPublications({ page: 0, size: requestedSizeInit, filters: { ...payloadFilters, query: '' } }));
         return;
       }
 
-      // If we have a fresh cached entry for this page+filters, use it instead of refetching.
       if (cachedEntry) {
-        // If the UI already has the same items as the cached entry, do nothing.
-        try {
-          const currentSerialized = JSON.stringify(publicaciones || []);
-          const cachedSerialized = JSON.stringify(cachedEntry.items || []);
-          if (currentSerialized === cachedSerialized) return;
-        } catch (e) {
-          // if serialization fails, fall back to loading the cache
-        }
-
-        // Load the cached entry into state so the UI shows correct items without refetch
         dispatch(loadCachedPublications({ items: cachedEntry.items, totalPages: cachedEntry.totalPages, page: requestedPageCache, filters: payloadFilters, lastFetch: cachedEntry.lastFetch }));
         return;
       }
@@ -111,10 +95,6 @@ export default function HomePage() {
       const useFullFetch = (payloadFilters.query || '').trim().length > 0;
       const requestedSize = useFullFetch ? 100 : (filters.pageSize || DEFAULT_SERVER_PAGE_SIZE);
       const requestedPage = useFullFetch ? 0 : (filters.page || 0);
-
-      // debug: confirmar qué filtros/paginación se envían al thunk
-      // eslint-disable-next-line no-console
-      console.debug('fetchPublications payload', { page: requestedPage, size: requestedSize, filters: payloadFilters });
 
       dispatch(fetchPublications({ page: requestedPage, size: requestedSize, filters: payloadFilters }));
     }, 300);
@@ -132,7 +112,6 @@ useEffect(() => {
       return { visibleSlice: publicaciones || [], computedTotalPages: publicacionesTotalPages };
     }
 
-    // Build the search pool from cached pages + current items so searches cover what we've fetched
     let list = [];
     const cacheEntries = Object.values(publicationsCache || {});
     if (cacheEntries.length > 0) {
@@ -140,9 +119,7 @@ useEffect(() => {
         if (Array.isArray(e.items)) list = list.concat(e.items);
       }
     }
-    // ensure current page items are included
     if (Array.isArray(publicaciones)) list = list.concat(publicaciones);
-    // dedupe by publicationId
     const seen = new Map();
     list = list.filter((pub) => {
       const id = pub?.publicationId || pub?.id || JSON.stringify(pub);

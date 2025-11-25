@@ -1,8 +1,5 @@
-// filepath: /home/marceci/uade/apis/APIS_Frontend/marketplace/src/redux/cartSlice.js
 import { createSlice } from '@reduxjs/toolkit';
-// Eliminado uso de localStorage (cartPersistence)
 
-// Estado inicial vacío (persistencia será manejada por redux-persist en store)
 const initialState = {
   items: [],
 };
@@ -18,7 +15,6 @@ const cartSlice = createSlice({
       if (!productId || !publicationId) return;
       const idx = findIndex(state, productId, publicationId);
       if (idx === -1) {
-        // discount es porcentaje (ej: 10 = 10%)
         const discountAmount = (discount >= 1 && price > 0) ? (price * discount / 100) : 0;
         const finalPrice = price - discountAmount;
         const safeStock = Number(stockAvailable ?? 0);

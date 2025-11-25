@@ -11,8 +11,6 @@ import {
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutos
 const OWNER_CACHE_TTL = CACHE_TTL;
 
-// ---- Thunks existentes list/featured ----
-
 export const fetchPublications = createAsyncThunk(
   'publications/fetchAll',
   async ({ page = 0, size = 10, filters = {} }, { rejectWithValue }) => {
@@ -43,7 +41,6 @@ export const fetchFeaturedPublications = createAsyncThunk(
   }
 );
 
-// ---- Thunks por dueño (merge publicationSlice) ----
 export const fetchPublicationsByOwner = createAsyncThunk(
   'publications/fetchByOwner',
   async (ownerId, { rejectWithValue }) => {
@@ -61,7 +58,7 @@ export const fetchPublicationsByOwner = createAsyncThunk(
       const entry = state.publications?.byOwner?.[ownerId];
       if (!entry || !entry.lastFetch) return true;
       const fresh = Date.now() - entry.lastFetch < OWNER_CACHE_TTL;
-      return !fresh; // cancelar si fresco
+      return !fresh;
     }
   }
 );
@@ -102,7 +99,6 @@ export const deletePublication = createAsyncThunk(
   }
 );
 
-// ---- Thunk por id individual ----
 export const fetchPublicationById = createAsyncThunk(
   'publications/fetchById',
   async (id, { rejectWithValue }) => {
@@ -136,17 +132,17 @@ const publicationsSlice = createSlice({
     currentPage: 0,
     lastFetch: 0,
     featuredLastFetch: 0,
-    cache: {}, // cache keyed by serialized filters+page -> { items, totalPages, lastFetch }
-    // merge
-    byOwner: {}, // { ownerId: { items, status, error, lastFetch } }
+    cache: {},
+    byOwner: {},
     saving: false,
     savingError: null,
-    byId: {}, // { [id]: { data, status, error, lastFetch } }
+    byId: {},
     current: null,
   },
   reducers: {
     invalidatePublicationsCache: (state) => {
       state.lastFetch = 0;
+      state.cache = {};
     },
     loadCachedPublications: (state, action) => {
       const { items = [], totalPages = 1, page = 0, filters = {}, lastFetch = Date.now() } = action.payload || {};
@@ -191,7 +187,6 @@ const publicationsSlice = createSlice({
         state.lastFilters = action.payload.requestedFilters || {};
         state.lastFetch = Date.now();
 
-        // store in cache keyed by filters+page for quick lookup later
         try {
           const key = JSON.stringify({ page: action.payload.requestedPage ?? 0, filters: normalizeFilters(action.payload.requestedFilters || {}) });
           state.cache[key] = {
@@ -200,7 +195,6 @@ const publicationsSlice = createSlice({
             lastFetch: Date.now(),
           };
         } catch (e) {
-          // if serialization fails, ignore cache store
         }
       })
       .addCase(fetchPublications.rejected, (state, action) => {
@@ -221,7 +215,6 @@ const publicationsSlice = createSlice({
         state.featuredError = action.payload;
       });
 
-    // ---- owner CRUD ----
     builder
       .addCase(fetchPublicationsByOwner.pending, (state, action) => {
         const ownerId = action.meta.arg;
@@ -244,7 +237,6 @@ const publicationsSlice = createSlice({
         state.byOwner[ownerId].status = 'failed';
         state.byOwner[ownerId].error = action.payload || action.error?.message;
       })
-      // create
       .addCase(createPublication.pending, (state) => {
         state.saving = true;
         state.savingError = null;
@@ -255,12 +247,31 @@ const publicationsSlice = createSlice({
         if (!state.byOwner[ownerId]) state.byOwner[ownerId] = { items: [], status: 'succeeded', error: null, lastFetch: 0 };
         state.byOwner[ownerId].items.unshift(publication);
         state.byOwner[ownerId].lastFetch = Date.now();
+        state.items.unshift(publication);
+        try {
+          const keys = Object.keys(state.cache || {});
+          for (const k of keys) {
+            const parsed = JSON.parse(k);
+            if (parsed.page !== 0) continue;
+            const entry = state.cache[k];
+            if (!entry) continue;
+            const f = parsed.filters || {};
+            const typeOk = !f.publicationType || f.publicationType.length === 0 || f.publicationType.includes(publication.publicationType);
+            const discountOk = !f.hasDiscount || (Number(publication.discount || 0) > 0);
+            const priceOk = (Number(publication.price) >= (f.minPrice || 0)) && (Number(publication.price) <= (f.maxPrice || 10000));
+            const queryOk = !f.query || (String(publication.productName || '').toLowerCase().includes(f.query.toLowerCase()) || String(publication.authorName || '').toLowerCase().includes(f.query.toLowerCase()));
+            if (typeOk && discountOk && priceOk && queryOk) {
+              entry.items.unshift(publication);
+              entry.lastFetch = Date.now();
+            }
+          }
+        } catch {}
+        state.lastFetch = Date.now();
       })
       .addCase(createPublication.rejected, (state, action) => {
         state.saving = false;
         state.savingError = action.payload || action.error?.message;
       })
-      // update
       .addCase(updatePublication.pending, (state) => {
         state.saving = true;
         state.savingError = null;
@@ -269,7 +280,6 @@ const publicationsSlice = createSlice({
         state.saving = false;
         const { ownerId, id, publication } = action.payload;
         
-        // Actualizar en byOwner
         const entry = state.byOwner[ownerId];
         if (entry) {
           const idx = entry.items.findIndex(p => (p.id || p.publicationId) === id);
@@ -277,22 +287,30 @@ const publicationsSlice = createSlice({
           entry.lastFetch = Date.now();
         }
         
-        // Actualizar en byId (cache individual)
         if (state.byId[id]) {
           state.byId[id].data = publication;
           state.byId[id].lastFetch = Date.now();
         }
         
-        // Actualizar current si es la publicación actual
         if (state.current && (state.current.id || state.current.publicationId) === id) {
           state.current = publication;
         }
+        const gIdx = state.items.findIndex(p => (p.publicationId || p.id) === id);
+        if (gIdx >= 0) state.items[gIdx] = publication;
+        try {
+          for (const k of Object.keys(state.cache || {})) {
+            const entry = state.cache[k];
+            if (!entry) continue;
+            const ci = entry.items.findIndex(p => (p.publicationId || p.id) === id);
+            if (ci >= 0) entry.items[ci] = publication;
+          }
+        } catch {}
+        state.lastFetch = Date.now();
       })
       .addCase(updatePublication.rejected, (state, action) => {
         state.saving = false;
         state.savingError = action.payload || action.error?.message;
       })
-      // delete
       .addCase(deletePublication.pending, (state) => {
         state.saving = true;
         state.savingError = null;
@@ -305,13 +323,21 @@ const publicationsSlice = createSlice({
           entry.items = entry.items.filter(p => (p.id || p.publicationId) !== id);
           entry.lastFetch = Date.now();
         }
+        state.items = state.items.filter(p => (p.publicationId || p.id) !== id);
+        try {
+          for (const k of Object.keys(state.cache || {})) {
+            const entryC = state.cache[k];
+            if (!entryC) continue;
+            entryC.items = entryC.items.filter(p => (p.publicationId || p.id) !== id);
+          }
+        } catch {}
+        state.lastFetch = Date.now();
       })
       .addCase(deletePublication.rejected, (state, action) => {
         state.saving = false;
         state.savingError = action.payload || action.error?.message;
       });
 
-    // ---- by id ----
     builder
       .addCase(fetchPublicationById.pending, (state, action) => {
         const id = action.meta.arg;
@@ -336,7 +362,6 @@ const publicationsSlice = createSlice({
 export const selectPublicationsAreFresh = (state) => !!state.publications?.lastFetch && (Date.now() - state.publications.lastFetch) < CACHE_TTL;
 export const selectFeaturedAreFresh = (state) => !!state.publications?.featuredLastFetch && (Date.now() - state.publications.featuredLastFetch) < CACHE_TTL;
 
-// Normalize filters to a stable shape for caching/comparison
 const normalizeFilters = (filters = {}) => {
   const out = {};
   out.publicationType = Array.isArray(filters.publicationType) ? [...filters.publicationType].sort() : (filters.publicationType ? [filters.publicationType] : []);
@@ -347,7 +372,6 @@ const normalizeFilters = (filters = {}) => {
   return out;
 };
 
-// Selector to check if a cached entry exists and is fresh for given page+filters
 export const selectCachedPublications = (state, page = 0, filters = {}) => {
   try {
     const key = JSON.stringify({ page, filters: normalizeFilters(filters) });
@@ -360,7 +384,6 @@ export const selectCachedPublications = (state, page = 0, filters = {}) => {
   }
 };
 
-// Selectores owner
 export const selectOwnerPublicationEntry = (state, ownerId) => state.publications.byOwner[ownerId] || { items: [], status: 'idle', error: null };
 export const selectOwnerPublications = createSelector([
   selectOwnerPublicationEntry
@@ -370,7 +393,6 @@ export const selectOwnerPublicationsFresh = (state, ownerId) => {
   return !!entry?.lastFetch && (Date.now() - entry.lastFetch) < OWNER_CACHE_TTL;
 };
 
-// Selectores por id
 export const selectCurrentPublication = (state) => state.publications.current;
 export const selectPublicationIsFresh = (state, id) => {
   const entry = state.publications.byId[id];

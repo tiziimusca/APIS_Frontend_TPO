@@ -110,7 +110,6 @@ const userDetailSlice = createSlice({
         state.status = 'failed';
         state.error = action.payload;
       })
-      // fetchAllUsers
       .addCase(fetchAllUsers.pending, (state) => {
         state.status = 'pending';
         state.error = null;
@@ -127,7 +126,6 @@ const userDetailSlice = createSlice({
         state.status = 'failed';
         state.error = action.payload;
       })
-      // deleteUserById
       .addCase(deleteUserById.pending, (state) => {
         state.saving = true;
         state.savingError = null;
@@ -137,17 +135,12 @@ const userDetailSlice = createSlice({
         const removedId = action.meta.arg;
         state.items = state.items.filter((u) => String(u.userId || u.id) !== String(removedId));
       })
-      // When a user is created via the auth register flow, add them to the users list
       .addCase(registerUser.fulfilled, (state, action) => {
-        // The register endpoint may return only a token (access_token) and not the full user object.
-        // In that case, derive a minimal user object from the original args (action.meta.arg)
-        // and from the decoded token when present, so the dashboard can show the new user without refetch.
         let created = action.payload;
         const arg = action.meta?.arg || {};
 
         const looksLikeUser = created && (created.userId || created.id || created.email || created.name || created.surname);
         if (!looksLikeUser) {
-          // Try to decode token if present
           const token = (typeof action.payload === 'object' && (action.payload.access_token || action.payload.token)) || (typeof action.payload === 'string' ? action.payload : null);
           let decoded = {};
           if (token) {
@@ -188,7 +181,6 @@ const userDetailSlice = createSlice({
       .addCase(updateUserProfile.fulfilled, (state, action) => {
         state.saving = false;
         state.user = action.payload;
-        // Update the user in the list if present
         const updated = action.payload;
         const updatedId = updated?.userId ?? updated?.id ?? updated?.user_id;
         if (updatedId && Array.isArray(state.items)) {

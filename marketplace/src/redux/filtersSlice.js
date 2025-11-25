@@ -17,7 +17,7 @@ const filtersSlice = createSlice({
     setFilter(state, action) {
       const { key, value } = action.payload;
       state[key] = value;
-      if (key !== 'page') state.page = 0; // reset to first page when changing filters
+      if (key !== 'page') state.page = 0; 
     },
     clearFilters(state) {
       Object.assign(state, initialState);

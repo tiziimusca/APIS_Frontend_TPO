@@ -141,7 +141,6 @@ const AuthorCard = ({ author, onEdit, canEdit, canDelete, onDelete }) => {
           </List>
         </>
       )}
-      {/* Modal de error */}
       <Dialog open={errorOpen} onClose={() => setErrorOpen(false)}>
         <DialogTitle>Error</DialogTitle>
         <DialogContent>
@@ -298,7 +297,6 @@ useEffect(() => {
           </Box>
         </Stack>
 
-        {/* Filtros */}
         <Paper sx={{ p:2, mb:3, borderRadius:2 }} elevation={1}>
           <Stack direction={{ xs:'column', sm:'row' }} spacing={2}>
               <TextField
