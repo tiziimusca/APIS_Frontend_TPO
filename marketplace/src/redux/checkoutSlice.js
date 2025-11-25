@@ -1,18 +1,19 @@
-// filepath: /home/marceci/uade/apis/APIS_Frontend/marketplace/src/redux/checkoutSlice.js
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { createPurchase } from '../services/purchaseService';
 import { createPurchaseDetail } from '../services/purchaseDetailService';
 import { clearCart, selectCartItems, selectCartTotal } from './cartSlice';
+import { patchProduct } from '../services/productService';
+import { updateInventory, getInventoryByUserAndProduct } from '../services/inventoryService';
 import { invalidateRecordsCache, fetchRecords } from './RecordSlice';
+import { invalidateInventoryCache, fetchInventoryByUserId } from './inventorySlice';
 
-// Tarifas de envío fijas del ejemplo
 export const SHIPPING_RATES = {
-  'United States': { standard: 10.00, express: 20.00 },
+  'Estados Unidos': { standard: 10.00, express: 20.00 },
   'Canada': { standard: 12.00, express: 22.00 },
-  'Brazil': { standard: 15.00, express: 25.00 },
+  'Brasil': { standard: 15.00, express: 25.00 },
   'Argentina': { standard: 14.00, express: 24.00 },
-  'Germany': { standard: 18.00, express: 30.00 },
-  'Japan': { standard: 20.00, express: 35.00 },
+  'Alemania': { standard: 18.00, express: 30.00 },
+  'Japon': { standard: 20.00, express: 35.00 },
 };
 
 const initialState = {
@@ -31,7 +32,7 @@ const initialState = {
     cardHolder: '',
     expiryDate: '',
     cvv: '',
-    method: 'CARD', // nombre del método que guardaremos como paidWith
+    method: 'CARD',
   },
   order: {
     purchaseId: null,
@@ -56,29 +57,24 @@ export const performCheckout = createAsyncThunk(
     const subtotal = selectCartTotal(state);
     const { shipping, payment } = state.checkout;
 
-    // Recalcular costo de envío
     const countryRates = SHIPPING_RATES[shipping.country];
     const shippingCost = countryRates ? countryRates[shipping.shippingType] : 0;
-    const total = subtotal + shippingCost; // total double
+    const total = subtotal + shippingCost;
 
-    // userId -> buyerId
     const buyerId = state.auth?.user?.userId;
     if (!buyerId) return rejectWithValue('Usuario no autenticado');
 
-    // Formatear mailingAddress combinando campos
     const mailingAddressParts = [shipping.address, shipping.city, shipping.state, shipping.country, shipping.zip].filter(Boolean);
     const mailingAddress = mailingAddressParts.join(', ');
 
-    // PurchaseRequestDTO exige:
-    // buyerId (Long), totalAmount (int), purchaseState (String), mailingAddress (String), date (LocalDate), paymentMethod (String), purchaseDetailIds (List<Long>)
     const purchasePayload = {
       buyerId: Number(buyerId),
-      totalAmount: Math.round(total), // convertimos a int
-      purchaseState: 'CREATED', // estado inicial elegido
+      totalAmount: Math.round(total),
+      purchaseState: 'CREATED',
       mailingAddress,
-      date: new Date().toISOString().slice(0, 10), // YYYY-MM-DD
+      date: new Date().toISOString().slice(0, 10),
       paymentMethod: payment.method || 'CARD',
-      purchaseDetailIds: [], // se llenará luego al crear los detalles
+      purchaseDetailIds: [],
     };
 
     let purchaseCreated;
@@ -93,7 +89,6 @@ export const performCheckout = createAsyncThunk(
       return rejectWithValue('La compra no devolvió purchaseId');
     }
 
-    // Crear detalles y acumular IDs para potencial update futuro (si se requiere)
     const detailIds = [];
     for (const item of cartItems) {
       const detailPayload = {
@@ -109,12 +104,48 @@ export const performCheckout = createAsyncThunk(
       } catch (detailErr) {
         return rejectWithValue(detailErr?.response?.data?.message || detailErr.message || 'Error creando detalle de compra');
       }
+
+      try {
+        const ownerId = state.auth?.user?.userId;
+        if (ownerId && item.productId) {
+          try {
+            const inv = await getInventoryByUserAndProduct(ownerId, item.productId);
+            if (inv && typeof inv.stock === 'number') {
+              const newStock = Math.max(0, inv.stock - item.quantity);
+              await updateInventory(inv.inventoryId || inv.id, { ...inv, stock: newStock });
+            }
+          } catch (ignoreInventoryErr) {
+            if (item.productId) {
+              try {
+                if (typeof item.stockAvailable === 'number') {
+                  const newGlobalStock = Math.max(0, item.stockAvailable - item.quantity);
+                  await patchProduct(item.productId, { stockAvailable: newGlobalStock });
+                }
+              } catch (ignoreProductErr) {
+              }
+            }
+          }
+        } else if (item.productId && typeof item.stockAvailable === 'number') {
+          try {
+            const newGlobalStock = Math.max(0, item.stockAvailable - item.quantity);
+            await patchProduct(item.productId, { stockAvailable: newGlobalStock });
+          } catch (ignoreProductErr2) {
+          }
+        }
+      } catch (stockErrOuter) {
+        console.warn('Problema con el stock', item.productId, stockErrOuter?.message);
+      }
     }
 
-    // Limpiar carrito y refrescar historial
     dispatch(clearCart());
     dispatch(invalidateRecordsCache());
     dispatch(fetchRecords());
+    try {
+      if (buyerId) {
+        dispatch(invalidateInventoryCache(buyerId));
+        dispatch(fetchInventoryByUserId(buyerId));
+      }
+    } catch {}
 
     return {
       purchaseId,
