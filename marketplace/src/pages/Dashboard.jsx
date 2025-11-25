@@ -156,7 +156,6 @@ export default function Dashboard() {
     dispatch(register(userToRegister))
       .then((action) => {
         if (action.type && action.type.endsWith('/fulfilled')) {
-                dispatch(fetchAllUsers({ page: userCurrentPage || 0, size: 10 }));
                 setOpenAddUser(false);
                 setNewUser({ 
                   name: '', 
@@ -215,7 +214,6 @@ export default function Dashboard() {
     dispatch(updateUserProfile({ userId: editUser.userId, payload: editUserData }))
       .then((action) => {
         if (action.type && action.type.endsWith('/fulfilled')) {
-          dispatch(fetchAllUsers({ page: userCurrentPage || 0, size: 10 }));
           setEditUser(null);
         } else {
               const errMsg = 'Error al actualizar usuario. Por favor, intente de nuevo.';
@@ -235,7 +233,6 @@ export default function Dashboard() {
     dispatch(deleteUserById(deleteUserDialog.userId))
       .then((action) => {
         if (action.type && action.type.endsWith('/fulfilled')) {
-          dispatch(fetchAllUsers({ page: userCurrentPage || 0, size: 10 }));
           setDeleteUserDialog(null);
           showSnackbar('Usuario eliminado correctamente', 'success');
         }

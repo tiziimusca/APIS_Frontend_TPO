@@ -209,8 +209,17 @@ const authorsSlice = createSlice({
       })
       .addCase(createAuthor.fulfilled, (state, action) => {
         state.saving = false;
-        if (action.payload) {
-          state.items.push(action.payload);
+        const created = action.payload;
+        if (created) {
+          const id = created.id ?? created.authorId;
+          const exists = state.items.some(a => (a.id ?? a.authorId) === id);
+          if (!exists) {
+            state.items = [created, ...state.items];
+          }
+          if (id) {
+            state.byId[id] = { data: created, status: 'succeeded', error: null, lastFetch: Date.now(), notFound: false };
+          }
+          state.lastFetch = Date.now();
         }
       })
       .addCase(createAuthor.rejected, (state, action) => {

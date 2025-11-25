@@ -45,7 +45,7 @@ import { jwtDecode } from 'jwt-decode';
 
 
 
-// Componente para mostrar cada autor
+
 const AuthorCard = ({ author, onEdit, canEdit, canDelete, onDelete }) => {
   const navigate = useNavigate();
   const [opening, setOpening] = useState(false);
@@ -178,15 +178,17 @@ const AuthorProfile = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [authorToDelete, setAuthorToDelete] = useState(null);
 
-  useEffect(() => {
-    // Solo fetch si no hay datos frescos (caché de 5 minutos)
-    if (!areFresh || authors.length === 0) {
-      dispatch(fetchAuthors());
-    }
-    if (nationalities.length === 0) {
-      dispatch(fetchNationalities());
-    }
-  }, [dispatch, areFresh, authors.length, nationalities.length]);
+useEffect(() => {
+  if (!areFresh || authors.length === 0) {
+    dispatch(fetchAuthors());
+  }
+}, [dispatch, areFresh, authors.length]);
+
+useEffect(() => {
+  if (nationalities.length === 0) {
+    dispatch(fetchNationalities());
+  }
+}, [dispatch]);
 
   const handleBuscarAutores = () => {
     dispatch(searchAuthors({ nameFilter, nationalityFilter }));
@@ -247,7 +249,6 @@ const AuthorProfile = () => {
     
     if (action.type.endsWith('/fulfilled')) {
       setOpenDialog(false);
-      dispatch(fetchAuthors());
     }
   };
 

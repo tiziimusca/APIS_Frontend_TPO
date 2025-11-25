@@ -193,7 +193,6 @@ const Gallery = () => {
     if (action.type.endsWith('/fulfilled')) {
       closeCreate();
       dispatch(setReduxPage(0));
-      dispatch(fetchProducts({ page: 0, pageSize }));
     }
   };
 

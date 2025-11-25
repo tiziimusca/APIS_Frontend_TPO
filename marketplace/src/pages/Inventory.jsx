@@ -289,7 +289,7 @@ export default function Inventory() {
                       productsList.map((p) => (
                         <MenuItem key={p.id} value={p.id}>
                           {p.productName}
-                        </MenuItem>
+                          </MenuItem>
                       ))
                     )}
                   </Select>

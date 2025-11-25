@@ -1,4 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { deleteProduct as deleteProductDetail } from './productDetailSlice';
 import {
   getAllProducts,
   createProduct as createProductAPI,
@@ -10,6 +11,7 @@ import {
   getProductsByOwnerId,
 } from '../services/productService';
 import { createImage } from '../services/imageService';
+import api from '../services/api';
 
 const PAGE_SIZE = 12;
 
@@ -53,10 +55,11 @@ export const searchProducts = createAsyncThunk(
       }
 
       const list = res?.content ?? res ?? [];
+      const normalizeList = (items) => items;
 
       if (Array.isArray(res?.content)) {
         return {
-          products: list,
+          products: normalizeList(list),
           totalPages: res?.totalPages ?? 1,
           isPagedResponse: true,
           requestedPage: page,
@@ -72,7 +75,7 @@ export const searchProducts = createAsyncThunk(
         const pageItems = allItems.slice(start, end);
 
         return {
-          products: pageItems,
+          products: normalizeList(pageItems),
           totalPages: totalPagesLocal,
           isPagedResponse: false,
           requestedPage: safePage,
@@ -227,12 +230,65 @@ const productsSlice = createSlice({
       })
       .addCase(createProduct.fulfilled, (state, action) => {
         state.saving = false;
-        // Invalidar caché para forzar refetch
-        state.lastFetch = null;
+        const created = action.payload;
+        // Si el servidor devolvió el producto creado, insertarlo en el front de la lista
+        if (created) {
+          // leave created.imageUrls as returned by the API
+          // Evitar duplicados: comprobar por id
+          const id = created.productId ?? created.id;
+          const exists = state.items.some(p => (p.productId ?? p.id) === id);
+          if (!exists) {
+            state.items = [created, ...state.items];
+          }
+
+          // Si usamos paginación local (allItems) actualizarla también
+          if (!state.isPagedResponse) {
+            state.allItems = [created, ...(state.allItems || [])];
+            const total = state.allItems.length;
+            state.totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+          }
+
+          // Marcar como fresco para evitar refetchs inmediatos
+          state.lastFetch = Date.now();
+        } else {
+          // Si no hay payload claro, simplemente marcar como no guardando y refrescar timestamp
+          state.lastFetch = Date.now();
+        }
       })
       .addCase(createProduct.rejected, (state, action) => {
         state.saving = false;
         state.savingError = action.payload;
+      })
+      // delete product (triggered from productDetailSlice)
+      .addCase(deleteProductDetail.fulfilled, (state, action) => {
+        const deletedId = action.payload;
+        if (!deletedId) return;
+        const delIdStr = String(deletedId);
+        // Remove from main items (compare as strings to avoid type mismatch)
+        state.items = (state.items || []).filter(p => String(p.productId ?? p.id) !== delIdStr);
+        // Remove from allItems (local pagination)
+        state.allItems = (state.allItems || []).filter(p => String(p.productId ?? p.id) !== delIdStr);
+        // Remove from byOwner entries
+        if (state.byOwner) {
+          Object.keys(state.byOwner).forEach(ownerId => {
+            const entry = state.byOwner[ownerId];
+            if (entry && Array.isArray(entry.items)) {
+              entry.items = entry.items.filter(p => String(p.productId ?? p.id) !== delIdStr);
+            }
+          });
+        }
+        // Remove from byName cache if present
+        if (state.byName) {
+          Object.keys(state.byName).forEach(nameKey => {
+            const entry = state.byName[nameKey];
+            if (entry && entry.data) {
+              const pid = entry.data.productId ?? entry.data.id;
+              if (String(pid) === delIdStr) {
+                delete state.byName[nameKey];
+              }
+            }
+          });
+        }
       })
       // fetchProductsByOwner
       .addCase(fetchProductsByOwner.pending, (state, action) => {

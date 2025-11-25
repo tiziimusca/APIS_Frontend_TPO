@@ -18,6 +18,7 @@ import {
   Grid,
   Autocomplete,
   Paper,
+  Alert,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -61,6 +62,7 @@ const ProductDetail = () => {
   });
   const [selectedAuthor, setSelectedAuthor] = useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteErrorMsg, setDeleteErrorMsg] = useState('');
 
   const authUser = useSelector(state => state.auth.user);
   const userRole = authUser?.role;
@@ -148,10 +150,14 @@ const ProductDetail = () => {
   };
 
   const handleDeleteConfirm = async () => {
+    setDeleteErrorMsg('');
     const action = await dispatch(deleteProduct(id));
-    
+
     if (action.type.endsWith('/fulfilled')) {
       navigate('/gallery');
+    } else {
+      const msg = action.payload || action.error?.message || 'Error al eliminar el producto';
+      setDeleteErrorMsg(String(msg));
     }
     setDeleteDialogOpen(false);
   };
@@ -185,6 +191,11 @@ const ProductDetail = () => {
       <Box sx={{ minHeight: '100vh', backgroundColor: theme.palette.background.default, pt: 4, px: 3 }}>
       <Paper elevation={1} sx={{ p: 0.5, borderRadius: 3, mr: 20, ml: 20 }}>
       <Container maxWidth="md" sx={{ mt: 5 }}>
+        {deleteErrorMsg && (
+          <Box sx={{ mb: 2 }}>
+            <Alert severity="error">{deleteErrorMsg}</Alert>
+          </Box>
+        )}
         <Card>
           <Box sx={{ position: 'relative' }}>
             <CardMedia
