@@ -112,14 +112,33 @@ const MyPublications = () => {
       return;
     }
 
-    const payload = {
-      productId: productId,
-      price: Number(form.price),
-      state: true,
-      discount: Number(form.discount),
-      publicationDate: new Date().toISOString().slice(0,10),
-      publicationType: form.publicationType,
-    };
+    let payload;
+    if (!editingId) {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const localDateStr = `${yyyy}-${mm}-${dd}`;
+      payload = {
+        productId: productId,
+        price: Number(form.price),
+        state: true,
+        discount: Number(form.discount),
+        publicationType: form.publicationType,
+        publicationDate: localDateStr,
+      };
+    } else {
+      const existingPub = publications.find(p => (p.id || p.publicationId) === editingId) || {};
+      const existingDate = form.publicationDate || existingPub.publicationDate;
+      payload = {
+        productId: productId,
+        price: Number(form.price),
+        state: true,
+        discount: Number(form.discount),
+        publicationType: form.publicationType,
+        publicationDate: existingDate,
+      };
+    }
 
     try {
       if (editingId) {
@@ -141,22 +160,11 @@ const MyPublications = () => {
 
   const handleDelete = async (deletingId) => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        setErrorMessage("Debes iniciar sesión");
-        setOpenErrorModal(true);
-        return;
-      }
-
       await dispatch(deletePublication({ id: deletingId, ownerId: uid })).unwrap();
       setOpenConfirm(false);
       setDeletingId(null);
     } catch (error) {
-      if (error.response?.status === 403) {
-        setErrorMessage("No tienes permisos para eliminar esta publicación");
-      } else {
-        setErrorMessage("Error al conectar con el servidor");
-      }
+      setErrorMessage("No se pudo eliminar la publicación. Verificá tu sesión o permisos.");
       setOpenErrorModal(true);
     }
   };
