@@ -10,8 +10,13 @@ function CardPubli({ publicationId, productName, image, price = 0, artist, disco
 
   const { hasDiscount, finalPrice, percentDiscount, safePrice } = useMemo(() => {
     const p = typeof price === 'number' && !Number.isNaN(price) ? price : 0;
-    const percent = typeof discount === 'number' && !Number.isNaN(discount) ? discount : 0;
-    // discount ya es porcentaje (ej: 10 = 10%)
+    const rawPercent = typeof discount === 'number' && !Number.isNaN(discount) ? discount : 0;
+    let percent = rawPercent;
+    // sanitize percent into sensible range and common formats
+    if (percent < 0) percent = 0;
+    // treat small fractions (0 < x < 1) as e.g. 0.1 -> 10%
+    if (percent > 0 && percent < 1) percent = Math.round(percent * 100);
+    if (percent > 100) percent = 100;
     const has = percent >= 1 && p > 0;
     const discountAmount = has ? (p * percent / 100) : 0;
     const final = has ? Math.max(0, p - discountAmount) : p;

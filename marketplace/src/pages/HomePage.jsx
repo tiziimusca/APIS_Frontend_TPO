@@ -2,23 +2,19 @@ import { Box, Typography, Slider, Button } from "@mui/material";
 import { useEffect, useState } from "react";
 import CardPubli from "../components/CardPubli";
 import { ThemeProvider } from '@mui/material/styles';
-import { Autocomplete, TextField } from "@mui/material";
 import Pagination from '@mui/material/Pagination';
 import theme from '../themes/theme';
-import { getAllPublications } from "../services/publicationService";
 import FilterPanel from "../components/FilterPanel";
 import * as React from 'react';
 import Paper from '@mui/material/Paper';
 import InputBase from '@mui/material/InputBase';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
-import MenuIcon from '@mui/icons-material/Menu';
 import SearchIcon from '@mui/icons-material/Search';
-import DirectionsIcon from '@mui/icons-material/Directions';
 import CloseIcon from '@mui/icons-material/Close';
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from 'react-router-dom';
-import { fetchPublications, selectPublicationsAreFresh } from "../redux/publicationsSlice";
+import { fetchPublications, selectPublicationsAreFresh, selectCachedPublications, loadCachedPublications } from "../redux/publicationsSlice";
 import { setFilter, clearFilters, setPage } from '../redux/filtersSlice';
 
 const filtersColumnSx = {
@@ -45,10 +41,27 @@ export default function HomePage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const { items: publicaciones = [], status: publicacionesStatus = 'idle', totalPages: publicacionesTotalPages = 1} = useSelector((state) => state.publications || {});
+  const { items: publicaciones = [], status: publicacionesStatus = 'idle', totalPages: publicacionesTotalPages = 1, currentPage: publicacionesCurrentPage = 0 } = useSelector((state) => state.publications || {});
   const areFresh = useSelector(selectPublicationsAreFresh);
 
   const filters = useSelector((state) => state.filters || {});
+
+  const publicacionesLastFilters = useSelector((state) => state.publications?.lastFilters || {});
+  const publicationsCache = useSelector((state) => state.publications?.cache || {});
+  const DEFAULT_SERVER_PAGE_SIZE = 50;
+
+  // build a stable payloadFilters and requested page/size so we can consult cache via a selector
+  const payloadFilters = React.useMemo(() => ({
+    publicationType: filters.publicationType || [],
+    hasDiscount: !!filters.hasDiscount,
+    maxPrice: filters.price || 10000,
+    minPrice: filters.minPrice || 0,
+    query: filters.query || '',
+  }), [filters.publicationType, filters.hasDiscount, filters.price, filters.minPrice, filters.query]);
+
+  const requestedPageCache = React.useMemo(() => ((payloadFilters.query || '').trim().length > 0 ? 0 : (filters.page || 0)), [payloadFilters.query, filters.page]);
+
+  const cachedEntry = useSelector((state) => selectCachedPublications(state, requestedPageCache, payloadFilters));
 
   
   const [localSearch, setLocalSearch] = useState(filters.query || '');
@@ -62,29 +75,52 @@ export default function HomePage() {
     return () => clearTimeout(t);
   }, [localSearch, dispatch]);
 
-useEffect(() => {
-  const handler = setTimeout(() => {
-    if (publicacionesStatus === 'pending') return;
-    // Solo fetch si no hay datos frescos en cache
-    if (areFresh && publicaciones.length > 0) return;
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (publicacionesStatus === 'pending') return;
 
-    const payloadFilters = {
-      publicationType: filters.publicationType || [],
-      hasDiscount: filters.hasDiscount || false,
-      maxPrice: filters.price || 10000,
-      minPrice: filters.minPrice || 0,
-      query: filters.query || '',
-    };
+      // If the user is searching (client-side), avoid server-side search fetch.
+      const isSearch = (payloadFilters.query || '').trim().length > 0;
 
-    const useFullFetch = (filters.query || '').trim().length > 0;
-    const requestedSize = useFullFetch ? 100 : (filters.pageSize || 6);
-    const requestedPage = useFullFetch ? 0 : (filters.page || 0);
+      if (isSearch) {
+        // If we already have publications loaded, use client-side filtering (no fetch).
+        if ((publicaciones || []).length > 0) return;
+        // If there are no publications loaded yet, fetch a baseline page WITHOUT query
+        // so client-side search can operate. This avoids sending the query to the backend.
+        const requestedSizeInit = filters.pageSize || DEFAULT_SERVER_PAGE_SIZE;
+        dispatch(fetchPublications({ page: 0, size: requestedSizeInit, filters: { ...payloadFilters, query: '' } }));
+        return;
+      }
 
-    dispatch(fetchPublications({ page: requestedPage, size: requestedSize, filters: payloadFilters }));
-  }, 300);
+      // If we have a fresh cached entry for this page+filters, use it instead of refetching.
+      if (cachedEntry) {
+        // If the UI already has the same items as the cached entry, do nothing.
+        try {
+          const currentSerialized = JSON.stringify(publicaciones || []);
+          const cachedSerialized = JSON.stringify(cachedEntry.items || []);
+          if (currentSerialized === cachedSerialized) return;
+        } catch (e) {
+          // if serialization fails, fall back to loading the cache
+        }
 
-  return () => clearTimeout(handler);
-}, [dispatch, filters.publicationType, filters.hasDiscount, filters.price, filters.minPrice, filters.query, filters.pageSize, filters.page, publicacionesStatus, areFresh, publicaciones.length]);
+        // Load the cached entry into state so the UI shows correct items without refetch
+        dispatch(loadCachedPublications({ items: cachedEntry.items, totalPages: cachedEntry.totalPages, page: requestedPageCache, filters: payloadFilters, lastFetch: cachedEntry.lastFetch }));
+        return;
+      }
+
+      const useFullFetch = (payloadFilters.query || '').trim().length > 0;
+      const requestedSize = useFullFetch ? 100 : (filters.pageSize || DEFAULT_SERVER_PAGE_SIZE);
+      const requestedPage = useFullFetch ? 0 : (filters.page || 0);
+
+      // debug: confirmar qué filtros/paginación se envían al thunk
+      // eslint-disable-next-line no-console
+      console.debug('fetchPublications payload', { page: requestedPage, size: requestedSize, filters: payloadFilters });
+
+      dispatch(fetchPublications({ page: requestedPage, size: requestedSize, filters: payloadFilters }));
+    }, 300);
+
+    return () => clearTimeout(handler);
+  }, [dispatch, filters.publicationType, filters.hasDiscount, filters.price, filters.minPrice, filters.query, filters.pageSize, filters.page, publicacionesStatus, areFresh, publicaciones.length, publicacionesCurrentPage, publicacionesLastFilters]);
 
 useEffect(() => {
   setLocalSearch(filters.query || '');
@@ -96,7 +132,25 @@ useEffect(() => {
       return { visibleSlice: publicaciones || [], computedTotalPages: publicacionesTotalPages };
     }
 
-    let list = publicaciones || [];
+    // Build the search pool from cached pages + current items so searches cover what we've fetched
+    let list = [];
+    const cacheEntries = Object.values(publicationsCache || {});
+    if (cacheEntries.length > 0) {
+      for (const e of cacheEntries) {
+        if (Array.isArray(e.items)) list = list.concat(e.items);
+      }
+    }
+    // ensure current page items are included
+    if (Array.isArray(publicaciones)) list = list.concat(publicaciones);
+    // dedupe by publicationId
+    const seen = new Map();
+    list = list.filter((pub) => {
+      const id = pub?.publicationId || pub?.id || JSON.stringify(pub);
+      if (seen.has(id)) return false;
+      seen.set(id, true);
+      return true;
+    });
+
     list = list.filter((pub) => {
       const name = (pub.productName || '').toLowerCase();
       const author = (pub.authorName || '').toLowerCase();

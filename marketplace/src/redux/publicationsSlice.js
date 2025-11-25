@@ -21,6 +21,8 @@ export const fetchPublications = createAsyncThunk(
       return {
         publications: data?.content || [],
         totalPages: data?.totalPages || 1,
+        requestedPage: page,
+        requestedFilters: filters,
       };
     } catch (error) {
       return rejectWithValue(error.message || 'No se pudieron cargar las publicaciones');
@@ -134,6 +136,7 @@ const publicationsSlice = createSlice({
     currentPage: 0,
     lastFetch: 0,
     featuredLastFetch: 0,
+    cache: {}, // cache keyed by serialized filters+page -> { items, totalPages, lastFetch }
     // merge
     byOwner: {}, // { ownerId: { items, status, error, lastFetch } }
     saving: false,
@@ -144,6 +147,14 @@ const publicationsSlice = createSlice({
   reducers: {
     invalidatePublicationsCache: (state) => {
       state.lastFetch = 0;
+    },
+    loadCachedPublications: (state, action) => {
+      const { items = [], totalPages = 1, page = 0, filters = {}, lastFetch = Date.now() } = action.payload || {};
+      state.items = items;
+      state.totalPages = totalPages;
+      state.currentPage = page;
+      state.lastFilters = filters;
+      state.lastFetch = lastFetch;
     },
     invalidateFeaturedCache: (state) => {
       state.featuredLastFetch = 0;
@@ -176,7 +187,21 @@ const publicationsSlice = createSlice({
         state.status = 'succeeded';
         state.items = action.payload.publications;
         state.totalPages = action.payload.totalPages;
+        state.currentPage = action.payload.requestedPage ?? 0;
+        state.lastFilters = action.payload.requestedFilters || {};
         state.lastFetch = Date.now();
+
+        // store in cache keyed by filters+page for quick lookup later
+        try {
+          const key = JSON.stringify({ page: action.payload.requestedPage ?? 0, filters: normalizeFilters(action.payload.requestedFilters || {}) });
+          state.cache[key] = {
+            items: action.payload.publications,
+            totalPages: action.payload.totalPages,
+            lastFetch: Date.now(),
+          };
+        } catch (e) {
+          // if serialization fails, ignore cache store
+        }
       })
       .addCase(fetchPublications.rejected, (state, action) => {
         state.status = 'failed';
@@ -311,6 +336,30 @@ const publicationsSlice = createSlice({
 export const selectPublicationsAreFresh = (state) => !!state.publications?.lastFetch && (Date.now() - state.publications.lastFetch) < CACHE_TTL;
 export const selectFeaturedAreFresh = (state) => !!state.publications?.featuredLastFetch && (Date.now() - state.publications.featuredLastFetch) < CACHE_TTL;
 
+// Normalize filters to a stable shape for caching/comparison
+const normalizeFilters = (filters = {}) => {
+  const out = {};
+  out.publicationType = Array.isArray(filters.publicationType) ? [...filters.publicationType].sort() : (filters.publicationType ? [filters.publicationType] : []);
+  out.hasDiscount = !!filters.hasDiscount;
+  out.maxPrice = typeof filters.maxPrice === 'number' ? filters.maxPrice : (typeof filters.price === 'number' ? filters.price : (filters.maxPrice || 10000));
+  out.minPrice = typeof filters.minPrice === 'number' ? filters.minPrice : (filters.minPrice || 0);
+  out.query = (filters.query || '').trim();
+  return out;
+};
+
+// Selector to check if a cached entry exists and is fresh for given page+filters
+export const selectCachedPublications = (state, page = 0, filters = {}) => {
+  try {
+    const key = JSON.stringify({ page, filters: normalizeFilters(filters) });
+    const entry = state.publications?.cache?.[key];
+    if (!entry) return null;
+    if ((Date.now() - entry.lastFetch) > CACHE_TTL) return null;
+    return entry;
+  } catch (e) {
+    return null;
+  }
+};
+
 // Selectores owner
 export const selectOwnerPublicationEntry = (state, ownerId) => state.publications.byOwner[ownerId] || { items: [], status: 'idle', error: null };
 export const selectOwnerPublications = createSelector([
@@ -335,5 +384,6 @@ export const {
   invalidateOwnerCache,
   clearOwnerError,
   invalidatePublicationById,
+  loadCachedPublications,
 } = publicationsSlice.actions;
 export default publicationsSlice.reducer;
