@@ -16,19 +16,3 @@ const useImageUpload = () => {
 
 export default useImageUpload;
 
-/* PARA USARLO
-
-import useImageUpload from '../hooks/useImageUpload';
-
-const MyComponent = () => {
-  const uploadImage = useImageUpload();
-
-  const handleSubmit = async (e) => {
-    const file = e.target.files[0];
-    const res = await uploadImage(file, productId); // res.imageUrl disponible
-  };
-
-  return <input type="file" onChange={handleSubmit} />;
-};
-
-*/
